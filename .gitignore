@@ -1,0 +1,70 @@
+# ─── PYTHON / FASTAPI ───────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.pyw
+*.pyz
+*.pywz
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+*.log
+
+# ─── ENV FILES ──────────────────────────────
+# ENV FILES
+.env
+.env.local
+.env.development
+.env.production
+.env.staging
+.env.test
+
+# Keep ONLY this one tracked
+!.env.example
+
+# ─── FIREBASE / CREDENTIALS ─────────────────
+credentials/
+firebase-admin.json
+*.json.key
+
+# ─── NODE / VITE / REACT ────────────────────
+node_modules/
+dist/
+.next/
+.nuxt/
+.cache/
+*.local
+
+# ─── LOCAL ONE-CLICK RUNNERS ────────────────
+start-local.bat
+start-local.ps1
+start-local-pane.ps1
+stop-local.bat
+stop-local.ps1
+
+# ─── IDE / OS ───────────────────────────────
+.vscode/
+.cursor/
+.claude/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+
+
+# ─── RUST / WASM (solar-pack) ───────────────
+# Source lives in frontend/wasm/solar-pack/; shipped artifacts in frontend/src/wasm/solar-pack/
+**/target/
+frontend/wasm/pkg/
+frontend/wasm/pkg-tin-geo/
+**/.cargo/registry/
+**/.cargo/git/

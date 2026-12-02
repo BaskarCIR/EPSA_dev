@@ -1,0 +1,224 @@
+name: Deploy backend
+
+on:
+  workflow_call:
+    inputs:
+      build_api:
+        description: Build and deploy backend API image
+        type: boolean
+        required: true
+      build_report:
+        description: Build and deploy report-worker image
+        type: boolean
+        required: true
+      build_export:
+        description: Build and deploy export-worker image
+        type: boolean
+        required: true
+  workflow_dispatch:
+    inputs:
+      build_api:
+        description: Build and deploy backend API image
+        type: boolean
+        default: true
+      build_report:
+        description: Build and deploy report-worker image
+        type: boolean
+        default: true
+      build_export:
+        description: Build and deploy export-worker image
+        type: boolean
+        default: true
+
+# Concurrency is only on the top-level Deploy workflow (and rollback). Using the same
+# group here causes a deadlock when this workflow is invoked via workflow_call.
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  VPS_DEPLOY_PATH: ${{ secrets.VPS_DEPLOY_PATH }}
+  BACKEND_HEALTHCHECK_URL: ${{ vars.BACKEND_HEALTHCHECK_URL }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            backend
+            scripts
+
+      - name: Compute GHCR coordinates and tag suffix
+        shell: bash
+        run: |
+          set -euo pipefail
+          OWNER_LOWER="${GITHUB_REPOSITORY_OWNER,,}"
+          ACTOR_LOWER="${GITHUB_ACTOR,,}"
+          ACTOR_SAFE="$(echo "$ACTOR_LOWER" | tr -c 'a-z0-9_.-' '-')"
+          TS="$(date -u +'%Y%m%d-%H%M%S')"
+
+          echo "EPSA_GHCR_OWNER=$OWNER_LOWER" >> "$GITHUB_ENV"
+          echo "EPSA_TAG_SHA=sha-${GITHUB_SHA}" >> "$GITHUB_ENV"
+          echo "EPSA_TAG_BUILD=build-${TS}-${ACTOR_SAFE}" >> "$GITHUB_ENV"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ secrets.GHCR_USERNAME || github.actor }}
+          password: ${{ secrets.GHCR_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Build & push backend-api image
+        if: inputs.build_api
+        uses: docker/build-push-action@v7
+        with:
+          context: backend
+          file: backend/Dockerfile
+          push: true
+          cache-from: type=gha,scope=backend-api
+          cache-to: type=gha,mode=max,scope=backend-api
+          tags: |
+            ghcr.io/${{ env.EPSA_GHCR_OWNER }}/epsa-backend-api:main
+            ghcr.io/${{ env.EPSA_GHCR_OWNER }}/epsa-backend-api:${{ env.EPSA_TAG_SHA }}
+            ghcr.io/${{ env.EPSA_GHCR_OWNER }}/epsa-backend-api:${{ env.EPSA_TAG_BUILD }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ github.run_started_at }}
+            org.opencontainers.image.authors=${{ github.actor }}
+
+      - name: Build & push report-worker image
+        if: inputs.build_report
+        uses: docker/build-push-action@v7
+        with:
+          context: backend
+          file: backend/Dockerfile.worker
+          target: report
+          push: true
+          cache-from: type=gha,scope=report-worker
+          cache-to: type=gha,mode=max,scope=report-worker
+          tags: |
+            ghcr.io/${{ env.EPSA_GHCR_OWNER }}/epsa-report-worker:main
+            ghcr.io/${{ env.EPSA_GHCR_OWNER }}/epsa-report-worker:${{ env.EPSA_TAG_SHA }}
+            ghcr.io/${{ env.EPSA_GHCR_OWNER }}/epsa-report-worker:${{ env.EPSA_TAG_BUILD }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ github.run_started_at }}
+            org.opencontainers.image.authors=${{ github.actor }}
+
+      - name: Build & push export-worker image
+        if: inputs.build_export
+        uses: docker/build-push-action@v7
+        with:
+          context: backend
+          file: backend/Dockerfile.worker
+          target: export
+          push: true
+          cache-from: type=gha,scope=export-worker
+          cache-to: type=gha,mode=max,scope=export-worker
+          tags: |
+            ghcr.io/${{ env.EPSA_GHCR_OWNER }}/epsa-export-worker:main
+            ghcr.io/${{ env.EPSA_GHCR_OWNER }}/epsa-export-worker:${{ env.EPSA_TAG_SHA }}
+            ghcr.io/${{ env.EPSA_GHCR_OWNER }}/epsa-export-worker:${{ env.EPSA_TAG_BUILD }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.created=${{ github.run_started_at }}
+            org.opencontainers.image.authors=${{ github.actor }}
+
+      # The VPS firewall only accepts SSH from office/VPN IPs, so the runner reaches it
+      # over Tailscale; VPS_HOST is the VPS's Tailscale IP (100.x.y.z).
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          ping: ${{ secrets.VPS_HOST }}
+
+      - name: Setup SSH
+        uses: webfactory/ssh-agent@v0.10.0
+        with:
+          ssh-private-key: ${{ secrets.VPS_SSH_KEY }}
+
+      - name: Add VPS to known hosts
+        run: |
+          keys=$(ssh-keyscan -T 15 -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" 2>/dev/null) || true
+          if [ -z "$keys" ]; then
+            echo "::error::No SSH host key from VPS_HOST:VPS_PORT. Check that VPS_HOST is the VPS's Tailscale IP and the tailnet policy lets tag:ci reach it on that port."
+            exit 1
+          fi
+          echo "$keys" >> ~/.ssh/known_hosts
+
+      - name: Sync deploy scripts to VPS
+        run: |
+          scp -P "${{ secrets.VPS_PORT }}" -r scripts/deploy \
+            "${{ secrets.VPS_USERNAME }}@${{ secrets.VPS_HOST }}:${{ secrets.VPS_DEPLOY_PATH }}/.deploy-scripts"
+
+          scp -P "${{ secrets.VPS_PORT }}" scripts/deploy/docker-compose.ghcr.override.yml \
+            "${{ secrets.VPS_USERNAME }}@${{ secrets.VPS_HOST }}:${{ secrets.VPS_DEPLOY_PATH }}/env/docker-compose.ghcr.override.yml"
+      - name: Pull and restart backend containers (GHCR)
+        env:
+          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+        run: |
+          ssh -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_USERNAME }}@${{ secrets.VPS_HOST }}" \
+            "export DEPLOY_PATH='${{ secrets.VPS_DEPLOY_PATH }}'; \
+             export EPSA_GHCR_OWNER='${{ env.EPSA_GHCR_OWNER }}'; \
+             export EPSA_TAG_SHA='${{ env.EPSA_TAG_SHA }}'; \
+             export BUILD_API='${{ inputs.build_api }}'; \
+             export BUILD_REPORT='${{ inputs.build_report }}'; \
+             export BUILD_EXPORT='${{ inputs.build_export }}'; \
+             export GHCR_USERNAME='${GHCR_USERNAME:-}'; \
+             export GHCR_TOKEN='${GHCR_TOKEN:-}'; \
+             bash '${{ secrets.VPS_DEPLOY_PATH }}/.deploy-scripts/backend.sh' deploy"
+
+      - name: Wait for containers to start
+        run: sleep 20
+
+      - name: Health check
+        id: health
+        continue-on-error: true
+        run: |
+          sleep 10
+          URL="${{ env.BACKEND_HEALTHCHECK_URL }}"
+          if [ -z "$URL" ]; then
+            URL="https://epsa.app/backend/api/v1/health"
+          fi
+          curl -fsSL --max-time 20 "$URL" > /dev/null
+
+      # Records this deploy as healthy, then keeps only images that the last 3
+      # healthy deploys, the rollback state or a container still use.
+      - name: Record healthy deploy and prune old backend images
+        if: steps.health.outcome == 'success'
+        run: |
+          ssh -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_USERNAME }}@${{ secrets.VPS_HOST }}" \
+            "export DEPLOY_PATH='${{ secrets.VPS_DEPLOY_PATH }}'; \
+             export EPSA_GHCR_OWNER='${{ env.EPSA_GHCR_OWNER }}'; \
+             bash '${{ secrets.VPS_DEPLOY_PATH }}/.deploy-scripts/backend.sh' prune-images"
+
+      - name: Rollback on failure
+        if: steps.health.outcome == 'failure'
+        env:
+          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+        run: |
+          ssh -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_USERNAME }}@${{ secrets.VPS_HOST }}" \
+            "export DEPLOY_PATH='${{ secrets.VPS_DEPLOY_PATH }}'; \
+             export EPSA_GHCR_OWNER='${{ env.EPSA_GHCR_OWNER }}'; \
+             export GHCR_USERNAME='${GHCR_USERNAME:-}'; \
+             export GHCR_TOKEN='${GHCR_TOKEN:-}'; \
+             bash '${{ secrets.VPS_DEPLOY_PATH }}/.deploy-scripts/backend.sh' health-rollback"
+
+      - name: Fail if rollback was needed
+        if: steps.health.outcome == 'failure'
+        run: exit 1

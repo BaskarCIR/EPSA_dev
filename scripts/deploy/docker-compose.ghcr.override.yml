@@ -1,0 +1,26 @@
+# Merged with VPS docker-compose.yml during GHCR deploy (see backend.sh).
+# !override replaces base volumes (Compose otherwise appends and keeps ./EPSA-Backend:/app).
+services:
+  backend:
+    build: null
+    image: ghcr.io/${EPSA_GHCR_OWNER}/epsa-backend-api:${EPSA_BACKEND_API_TAG}
+    pull_policy: always
+    volumes: !override
+      - ./env/backend.env:/app/.env:ro
+      - ./env/credentials:/app/credentials:ro
+
+  report-worker:
+    build: null
+    image: ghcr.io/${EPSA_GHCR_OWNER}/epsa-report-worker:${EPSA_REPORT_WORKER_TAG}
+    pull_policy: always
+    volumes: !override
+      - ./env/backend.env:/app/.env:ro
+      - ./env/credentials:/app/credentials:ro
+
+  export-worker:
+    build: null
+    image: ghcr.io/${EPSA_GHCR_OWNER}/epsa-export-worker:${EPSA_EXPORT_WORKER_TAG}
+    pull_policy: always
+    volumes: !override
+      - ./env/backend.env:/app/.env:ro
+      - ./env/credentials:/app/credentials:ro

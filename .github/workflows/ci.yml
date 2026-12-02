@@ -1,0 +1,129 @@
+name: CI
+
+# Tests run on pull requests only (path-filtered).
+# - Merges to dev: no CI (remove push-to-dev trigger).
+# - Merges dev→main: no CI (deploy.yml handles production on push to main).
+on:
+  pull_request:
+    branches: [main, dev]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+# paths-filter on pull_request uses the PR files API; checkout needs contents: read.
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  detect-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      frontend: ${{ steps.filter.outputs.frontend }}
+      backend: ${{ steps.filter.outputs.backend }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            frontend:
+              - 'frontend/**'
+            backend:
+              - 'backend/**'
+
+  test-frontend:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            frontend
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*  # newest LTS: security patches arrive without version bumps
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      # - name: ESLint
+      #   run: npm run lint
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Unit tests
+        run: npx vitest run --project unit
+
+      - name: Smoke tests
+        run: npx vitest run --project smoke
+
+      - name: Component tests
+        run: npx vitest run --project components
+
+      - name: Build
+        run: npm run build
+
+  test-backend:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          # The report-section tests cross-check the frontend's section list.
+          sparse-checkout: |
+            backend
+            frontend/src/constants
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Run tests
+        env:
+          APP_ENV: test
+          NODE_ENV: test
+          SENTRY_ENVIRONMENT: development
+          SENTRY_DSN: ""
+          RATE_LIMIT_ENABLED: "false"
+          JWT_SECRET_KEY: pytest-ci-secret-not-for-production
+          FIREBASE_PROJECT_ID: epsa-test
+          FIREBASE_STORAGE_BUCKET: epsa-test.appspot.com
+          FIREBASE_CREDENTIALS_PATH: ""
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: "5432"
+          POSTGRES_DB: test
+        run: pytest

@@ -1,0 +1,237 @@
+name: Security
+
+# Secret, code and dependency scanning. Policy: docs/sop/security.md.
+#
+# What blocks a PR today (via the `security-gate` check):
+#   - gitleaks: any secret in the PR's commits.
+#   - Semgrep: a NEW error-severity finding the PR introduces (base branch is the baseline).
+# Report-only until first-scan triage is done (flip ENFORCE_DEPENDENCY_SCANS to "true"):
+#   - pip-audit, npm audit, Trivy.
+#
+# Third-party actions and scanner images are pinned to commit SHAs / digests so a
+# moved tag cannot change what runs here. Dependabot (github-actions) bumps them.
+on:
+  pull_request:
+    branches: [main, dev]
+  schedule:
+    - cron: "30 1 * * 1" # Monday 07:00 IST
+  workflow_dispatch:
+
+concurrency:
+  group: security-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  ENFORCE_DEPENDENCY_SCANS: "false"
+  GITLEAKS_IMAGE: zricethezav/gitleaks:v8.21.2@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46
+  TRIVY_IMAGE: aquasec/trivy:0.57.1@sha256:5c59e08f980b5d4d503329773480fcea2c9bdad7e381d846fbf9f2ecb8050f6b
+
+jobs:
+  detect-changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      images: ${{ steps.filter.outputs.images }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          filters: |
+            images:
+              - 'backend/Dockerfile*'
+              - 'backend/requirements*.txt'
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Scan for secrets
+        env:
+          # PRs: only the PR's own commits. Schedule/manual: the whole history.
+          LOG_OPTS: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || '--all' }}
+        run: |
+          set +e
+          docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/repo" -w /repo "$GITLEAKS_IMAGE" \
+            git /repo --log-opts="$LOG_OPTS" --config /repo/.gitleaks.toml \
+            --gitleaks-ignore-path /repo/.gitleaksignore --redact --no-banner \
+            --report-format json --report-path /repo/gitleaks.json
+          status=$?
+          python3 - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          rows = json.load(open("gitleaks.json")) if os.path.exists("gitleaks.json") else []
+          print(f"### gitleaks: {len(rows)} secret(s)")
+          for r in rows:
+              print(f"- `{r['RuleID']}` in `{r['File']}:{r['StartLine']}` (commit `{r['Commit'][:8]}`)")
+          if rows:
+              print("\nRotate the secret first, then remove it. See docs/sop/security.md.")
+          EOF
+          exit $status
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: gitleaks
+          path: gitleaks.json
+          retention-days: 30
+          if-no-files-found: ignore
+
+  semgrep:
+    runs-on: ubuntu-latest
+    env:
+      SEMGREP: >-
+        docker run --rm -u 1001:1001 -e HOME=/tmp -v ${{ github.workspace }}:/src -w /src
+        semgrep/semgrep:1.95.0@sha256:30e6afa99ebd8e7b4115d4904898108eb4bf77025819e9263f09cf14e6f6e549
+        semgrep scan --metrics off
+        --config p/python --config p/typescript --config p/react --config p/owasp-top-ten
+        --config p/secrets --config p/github-actions --config p/dockerfile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Full scan (report)
+        run: |
+          $SEMGREP --json -o semgrep.json || true
+          python3 .github/security/summarize.py semgrep semgrep.json >> "$GITHUB_STEP_SUMMARY"
+      - name: New error findings vs base branch (blocking)
+        if: github.event_name == 'pull_request'
+        run: |
+          # avoid-sqlalchemy-text flags every text() call, bound or not; a full audit
+          # found all 128 f-string SQL statements safe, so it stays report-only.
+          $SEMGREP --severity ERROR --error --baseline-commit "${{ github.event.pull_request.base.sha }}" \
+            --exclude-rule python.sqlalchemy.security.audit.avoid-sqlalchemy-text.avoid-sqlalchemy-text
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: semgrep
+          path: semgrep.json
+          retention-days: 30
+          if-no-files-found: ignore
+
+  pip-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Audit backend requirements
+        run: |
+          pip install -q pip-audit==2.7.3
+          ignores=$(grep -Eo '^[A-Za-z0-9-]+' .github/security/pip-audit-ignore.txt | sed 's/^/--ignore-vuln /' | tr '\n' ' ' || true)
+          set +e
+          # shellcheck disable=SC2086 # $ignores is a list of flags, split on purpose
+          pip-audit -r backend/requirements.txt -r backend/requirements-dev.txt $ignores \
+            --progress-spinner off --format json -o pip-audit.json
+          status=$?
+          python3 .github/security/summarize.py pip-audit pip-audit.json >> "$GITHUB_STEP_SUMMARY"
+          [ "$ENFORCE_DEPENDENCY_SCANS" = "true" ] && exit $status || exit 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: pip-audit
+          path: pip-audit.json
+          retention-days: 30
+          if-no-files-found: ignore
+
+  npm-audit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [frontend, landing]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            ${{ matrix.app }}
+            .github/security
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: lts/*  # newest LTS: security patches arrive without version bumps
+      - name: Audit production dependencies
+        working-directory: ${{ matrix.app }}
+        run: |
+          set +e
+          npm audit --omit=dev --json > ../npm-audit-${{ matrix.app }}.json
+          npm audit --omit=dev --audit-level=high > /dev/null
+          status=$?
+          python3 ../.github/security/summarize.py npm-audit ../npm-audit-${{ matrix.app }}.json "${{ matrix.app }}" >> "$GITHUB_STEP_SUMMARY"
+          [ "$ENFORCE_DEPENDENCY_SCANS" = "true" ] && exit $status || exit 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: npm-audit-${{ matrix.app }}
+          path: npm-audit-${{ matrix.app }}.json
+          retention-days: 30
+          if-no-files-found: ignore
+
+  trivy:
+    needs: detect-changes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Dockerfile and compose misconfigurations
+        run: |
+          set +e
+          docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/src" -w /src "$TRIVY_IMAGE" \
+            config --severity HIGH,CRITICAL --exit-code 1 --format json -o trivy-config.json \
+            --skip-dirs node_modules .
+          status=$?
+          python3 .github/security/summarize.py trivy trivy-config.json "config" >> "$GITHUB_STEP_SUMMARY"
+          [ "$ENFORCE_DEPENDENCY_SCANS" = "true" ] && exit $status || exit 0
+      # Image builds are slow (Playwright): only when an image's inputs
+      # change, and on the weekly run to catch newly published OS CVEs.
+      # The images together can overflow the runner's disk, so free space first and
+      # build, scan and delete one image at a time.
+      - name: Free runner disk space
+        if: github.event_name != 'pull_request' || needs.detect-changes.outputs.images == 'true'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker system prune -af > /dev/null
+          df -h /
+      - name: Build and scan images (not pushed)
+        if: github.event_name != 'pull_request' || needs.detect-changes.outputs.images == 'true'
+        run: |
+          final=0
+          # name:dockerfile:target, matching the images deploy-backend.yml pushes.
+          for spec in backend:Dockerfile: report-worker:Dockerfile.worker:report export-worker:Dockerfile.worker:export; do
+            IFS=: read -r img dockerfile target <<< "$spec"
+            docker build -q -t "epsa-$img:scan" -f "backend/$dockerfile" ${target:+--target "$target"} backend
+            docker run --rm -e HOME=/tmp -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/out" "$TRIVY_IMAGE" \
+              image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --scanners vuln \
+              --format json -o "/out/trivy-epsa-$img.json" "epsa-$img:scan" || final=1
+            python3 .github/security/summarize.py trivy "trivy-epsa-$img.json" "epsa-$img" >> "$GITHUB_STEP_SUMMARY"
+            docker rmi -f "epsa-$img:scan" > /dev/null
+            docker builder prune -af > /dev/null
+          done
+          [ "$ENFORCE_DEPENDENCY_SCANS" = "true" ] && exit $final || exit 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: trivy
+          path: trivy-*.json
+          retention-days: 30
+          if-no-files-found: ignore
+
+  # One stable check name for branch protection. Skipped jobs count as passing;
+  # failed or cancelled ones do not.
+  security-gate:
+    if: always()
+    needs: [detect-changes, gitleaks, semgrep, pip-audit, npm-audit, trivy]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every security job to pass or be skipped
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          for r in $RESULTS; do
+            case "$r" in success|skipped) ;; *) echo "::error::A security job ended with '$r'"; exit 1 ;; esac
+          done

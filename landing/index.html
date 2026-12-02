@@ -1,0 +1,1820 @@
+<!DOCTYPE html>
+<html lang="en" class="tw-dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Primary Meta Tags -->
+    <title>EPSA - Your Energy Project Siting Assistant</title>
+    <meta name="title" content="EPSA - Your Energy Project Siting Assistant" />
+    <meta
+      name="description"
+      content="EPSA (Energy Project Siting Assistant) is a comprehensive platform for renewable energy project development. Analyze site feasibility, environmental constraints, infrastructure access, and generate detailed reports for solar, wind, and other renewable energy projects."
+    />
+    <meta
+      name="keywords"
+      content="renewable energy, solar projects, wind projects, energy siting, project feasibility, environmental analysis, infrastructure mapping, GIS analysis, energy development, site assessment, renewable energy planning, solar farm, wind farm, energy project management"
+    />
+    <meta name="author" content="EPSA Team (Santhosh Velan, KrRajnish.com, Saransh Jaiswal)" />
+    <meta name="robots" content="index, follow" />
+    <meta name="language" content="English" />
+    <meta name="revisit-after" content="7 days" />
+
+    <!-- Canonical URL -->
+    <link rel="canonical" href="https://epsa.app/" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://epsa.app/" />
+    <meta
+      property="og:title"
+      content="EPSA - Your Energy Project Siting Assistant"
+    />
+    <meta
+      property="og:description"
+      content="Comprehensive platform for renewable energy project development. Analyze site feasibility, environmental constraints, infrastructure access, and generate detailed reports for solar, wind, and other renewable energy projects."
+    />
+    <meta
+      property="og:image"
+      content="https://epsa.app/assets/logo/epsa_icon_dark.png"
+    />
+    <meta property="og:site_name" content="EPSA" />
+    <meta property="og:locale" content="en_US" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:url" content="https://epsa.app/" />
+    <meta
+      property="twitter:title"
+      content="EPSA - Your Energy Project Siting Assistant"
+    />
+    <meta
+      property="twitter:description"
+      content="Comprehensive platform for renewable energy project development. Analyze site feasibility, environmental constraints, infrastructure access, and generate detailed reports for solar, wind, and other renewable energy projects."
+    />
+    <meta
+      property="twitter:image"
+      content="https://epsa.app/assets/logo/epsa_icon_dark.png"
+    />
+
+    <link
+      rel="shortcut icon"
+      href="./assets/logo/epsa_icon_dark.png"
+      type="image/x-icon"
+    />
+
+    <!-- Font Preloading -->
+    <link rel="preload" href="assets/fonts/Gotham-Bold.otf" as="font" type="font/otf" crossorigin>
+    <link rel="preload" href="assets/fonts/Gotham-Medium.otf" as="font" type="font/otf" crossorigin>
+    <link rel="preload" href="assets/fonts/AvenirNextLTPro-Regular.woff" as="font" type="font/woff" crossorigin>
+    
+    <link rel="stylesheet" href="css/tailwind-runtime.css" />
+    <!-- <link rel="stylesheet" href="css/tailwind-build.css" /> -->
+    <link rel="stylesheet" href="css/index.css" />
+
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css"
+      integrity="sha512-dPXYcDub/aeb08c63jRq/k6GaKccl256JQy/AnOq7CAnEZ9FzSL9wSbcZkMp4R26vBsMLFYH4kQ67/bbV8XaCQ=="
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+
+    <!-- Font Loading Optimization -->
+    <script>
+      // Font loading optimization
+      if ('fonts' in document) {
+        Promise.all([
+          document.fonts.load('400 1em "Avenir Next LT Pro"'),
+          document.fonts.load('500 1em "Gotham"'),
+          document.fonts.load('700 1em "Gotham"')
+        ]).then(function() {
+          document.documentElement.classList.add('fonts-loaded');
+        });
+      }
+    </script>
+
+    <!-- Google tag (gtag.js) - TODO: Add your GA4 measurement ID -->
+    <!-- <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag("js", new Date());
+      gtag("config", "G-XXXXXXXXXX");
+    </script> -->
+
+    <!-- Structured Data (JSON-LD) for SEO -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "EPSA",
+      "alternateName": "Energy Project Siting Assistant",
+      "description": "AI-powered platform for renewable energy project due diligence. Generate comprehensive DDR reports in 60 seconds.",
+      "url": "https://epsa.app",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Web",
+      "offers": {
+        "@type": "AggregateOffer",
+        "lowPrice": "0",
+        "highPrice": "9999",
+        "priceCurrency": "USD",
+        "offerCount": "3"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Cleantech Industry Resources (CIR)",
+        "url": "https://cleantechindustryresources.com"
+      },
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": "4.8",
+        "reviewCount": "50"
+      }
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": "EPSA",
+      "url": "https://epsa.app",
+      "logo": "https://epsa.app/assets/logo/epsa_icon_dark.png",
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "telephone": "+1-413-251-9649",
+        "contactType": "sales",
+        "email": "support@epsa.app"
+      },
+      "sameAs": [
+        "https://www.linkedin.com/company/cleantech-industry-resources",
+        "https://x.com/CleantechIR",
+        "https://www.instagram.com/cleantechir/",
+        "https://www.facebook.com/profile.php?id=61552598313156"
+      ]
+    }
+    </script>
+  </head>
+  <body
+    class="tw-flex tw-min-h-[100vh] tw-flex-col tw-bg-[#fcfcfc] tw-text-black dark:tw-bg-black dark:tw-text-white"
+  >
+    <!-- Sticky Floating CTA -->
+    <div id="floating-cta" class="floating-cta">
+      <a href="https://calendly.com/svelan-cleantechir/30min" target="_blank" class="floating-cta-btn">
+        <i class="bi bi-calendar-event"></i>
+        <span>Book a Demo</span>
+        <i class="bi bi-arrow-right"></i>
+      </a>
+    </div>
+    <!-- <div class="tw-absolute tw-top-0 tw-left-1/2 tw--translate-x-1/2 tw-flex 
+                    tw-h-[100px] tw-w-full tw-max-w-[80%]">
+            <div class="header-gradient tw-h-full tw-w-full "></div>
+        </div> -->
+
+        
+
+    <header
+      class="lg:tw-px-4 tw-max-w-[100vw] tw-max-w-lg:tw-mr-auto max-lg:tw-top-0 tw-fixed tw-top-4 lg:tw-left-1/2 lg:tw--translate-x-1/2 tw-z-20 tw-flex tw-h-[60px] tw-w-full tw-text-gray-700 tw-bg-white dark:tw-text-gray-200 dark:tw-bg-[#17181b] tw-px-[3%] tw-rounded-md lg:tw-max-w-5xl tw-shadow-md dark:tw-shadow-gray-700 lg:tw-justify-around lg:!tw-backdrop-blur-lg lg:tw-opacity-[0.99]"
+    >
+      <a class="tw-flex tw-items-center tw-gap-3 tw-p-[4px]" href="#hero-section">
+        <div class="tw-h-[50px] tw-w-[50px] max-md:tw-h-[40px] max-md:tw-w-[40px] tw-flex tw-items-center tw-justify-center">
+          <img
+            src="./assets/logo/epsa_icon_dark.png"
+            alt="logo"
+            class="tw-object-contain tw-h-full tw-w-full dark:tw-hidden"
+          />
+          
+          <img
+            src="./assets/logo/epsa_icon_white.png"
+            alt="logo"
+            class="tw-object-contain tw-h-full tw-w-full tw-hidden dark:tw-block"
+          />
+        </div>
+                  <div class="tw-flex tw-items-center tw-gap-2 tw-relative">
+            <span class="tw-text-2xl font-avenir tw-leading-none">EPSA</span>
+            <!-- Beta Badge -->
+            <sub class="tw-text-[#2da9de] tw-text-[8px] tw-font-semibold tw-px-1.5 tw-py-0.5 tw-rounded-full tw-shadow-md tw-border tw-border-white dark:tw-border-gray-800 tw-leading-none tw-relative tw-inline-block">
+              BETA
+            </sub>
+          </div>
+      </a>
+      <div
+        class="collapsible-header animated-collapse max-lg:tw-shadow-md"
+        id="collapsed-header-items"
+      >
+        <nav
+          class="tw-relative tw-flex tw-h-full max-lg:tw-h-max tw-w-max tw-gap-5 tw-text-base max-lg:tw-mt-[30px] max-lg:tw-flex-col max-lg:tw-gap-5 lg:tw-mx-auto tw-place-items-center"
+        >
+          <a class="header-links" href="#how-it-works"> How It Works </a>
+          
+
+          <a class="header-links" href="#features"> Features </a>
+          <a class="header-links" href="#about"> About  </a>
+          <a class="header-links" href="#contact"> Contact Us </a>
+          <a class="header-links" href="#pricing"> Pricing </a>
+        </nav>
+        <div
+          class="lg:tw-mx-4 tw-flex tw-place-items-center tw-gap-[20px] tw-text-base max-md:tw-w-full max-md:tw-flex-col max-md:tw-place-content-center"
+        >
+          <button
+            type="button"
+            onclick="toggleMode()"
+            class="header-links tw-text-gray-600 dark:tw-text-gray-300"
+            title="toggle-theme"
+            id="theme-toggle"
+          >
+            <i class="bi bi-sun" id="toggle-mode-icon"></i>
+          </button>
+          <a
+            href="https://epsa.app/map"
+            aria-label="Try EPSA"
+            class="btn tw-flex tw-gap-3 tw-px-3 tw-py-2 tw-transition-transform tw-duration-[0.3s] hover:tw-translate-x-2 !tw-bg-[#2da9de] !tw-text-white"
+          >
+            <span>Try EPSA</span>
+            <i class="bi bi-arrow-right"></i>
+          </a>
+        </div>
+      </div>
+      <button
+        class="bi bi-list tw-absolute tw-right-3 tw-top-3 tw-z-50 tw-text-3xl tw-text-gray-500 lg:tw-hidden"
+        onclick="toggleHeader()"
+        aria-label="menu"
+        id="collapse-btn"
+      ></button>
+    </header>
+<!-- hero section -->
+    <section
+      class="hero-section tw-relative tw-mt-20 tw-flex tw-min-h-[100vh] tw-w-full tw-max-w-[100vw] tw-flex-col tw-overflow-hidden max-lg:tw-mt-[100px]"
+      id="hero-section"
+    >
+      <!-- video container -->
+      <div
+        class="tw-fixed tw-bg-[#000000af] dark:tw-bg-[#80808085] tw-top-0 tw-left-1/2 tw--translate-x-1/2 tw-z-20 tw-transition-opacity tw-duration-300 tw-scale-0 tw-opacity-0 tw-p-2 tw-w-full tw-h-full tw-flex tw-place-content-center tw-place-items-center"
+        id="video-container-bg"
+      >
+        <div
+          class="tw-max-w-[80vw] max-lg:tw-max-w-full max-lg:tw-w-full tw-scale-0 tw-transition-transform tw-duration-500 tw-p-6 tw-rounded-xl max-lg:tw-px-2 tw-w-full tw-gap-2 tw-shadow-md tw-h-[90vh] max-lg:tw-h-auto max-lg:tw-min-h-[400px] tw-bg-white dark:tw-bg-[#16171A] tw-max-h-full"
+          id="video-container"
+        >
+          <div class="tw-w-full tw-flex">
+            <button
+              type="button"
+              onclick="closeVideo()"
+              class="tw-ml-auto tw-text-xl"
+              title="close"
+            >
+              <i class="bi bi-x-circle-fill"></i>
+            </button>
+          </div>
+          <div
+            class="tw-flex tw-w-full tw-rounded-xl tw-px-[5%] max-md:tw-px-2 tw-min-h-[300px] tw-max-h-[90%] tw-h-full"
+          >
+            <div
+              class="tw-relative tw-bg-black tw-min-w-full tw-min-h-full tw-overflow-clip tw-rounded-md"
+            >
+              <!-- Local MP4 video -->
+              <video
+                class="tw-absolute tw-top-[50%] tw--translate-y-[50%] tw-left-[50%] tw--translate-x-[50%] tw-w-full tw-h-full tw-object-cover"
+                controls
+                muted
+                loop
+                playsinline
+              >
+                <source src="./assets/videos/epsa-demo.mp4" type="video/mp4">
+                Your browser does not support the video tag.
+              </video>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div
+        class="hero-bg-gradient tw-relative tw-flex tw-h-full tw-min-h-[100vh] tw-w-full tw-flex-col tw-place-content-center tw-gap-6 tw-p-[5%] max-xl:tw-place-items-center max-lg:tw-p-4"
+      >
+        <div
+          class="purple-bg-grad reveal-up tw-absolute tw-left-1/2 tw--translate-1/2 tw-top-[10%] tw-h-[120px] tw-w-[120px]"
+        ></div>
+
+        <div
+          class="tw-flex tw-flex-col tw-min-h-[60vh] tw-place-content-center tw-items-center"
+        >
+          <h1
+            class="reveal-up tw-text-center tw-text-7xl font-gotham-bold tw-leading-[90px] max-lg:tw-text-4xl max-md:tw-leading-snug"
+          >
+            <span class="">AI-Powered Site Due Diligence </span>
+            <br />
+            <span class="font-avenir tw-font-thin"> in 60 Seconds</span>
+          </h1>
+          <div
+            class="reveal-up tw-mt-8 tw-max-w-[600px] tw-text-lg max-lg:tw-text-base tw-p-2 tw-text-center tw-text-gray-800 dark:tw-text-white max-lg:tw-max-w-full font-avenir"
+          >EPSA evaluates your site for project deployment in seconds capturing environmental constraints, grid access, regulatory requirements, site conditions, local sentiment and others.</div>
+
+          <div
+            class="reveal-up tw-mt-10 max-md:tw-flex-col tw-flex tw-place-items-center tw-gap-4"
+          >
+            <button
+              onclick="openVideo()"
+              class="btn !tw-w-[170px] max-lg:!tw-w-[160px] !tw-rounded-xl !tw-py-4 max-lg:!tw-py-2 tw-flex tw-gap-2 tw-group !tw-bg-transparent !tw-text-[#2da9de] tw-transition-colors tw-duration-[0.3s] tw-border-[1px] tw-border-[#2da9de]"
+            >
+              <div
+                class="tw-relative tw-flex tw-place-items-center tw-place-content-center tw-w-6 tw-h-6"
+              >
+                <div
+                  class="tw-absolute tw-inset-0 tw-top-0 tw-left-0 tw-scale-0 tw-duration-300 group-hover:tw-scale-100 tw-border-2 tw-border-[#2da9de] tw-rounded-full tw-w-full tw-h-full"
+                ></div>
+                <span class="bi bi-play-circle-fill"></span>
+              </div>
+              <span>Watch video</span>
+            </button>
+
+            <a
+              class="btn tw-group max-lg:!tw-w-[200px] tw-flex tw-gap-2 tw-shadow-lg tw-shadow-[#2da9de]/30 !tw-w-[200px] !tw-rounded-xl !tw-py-4 max-lg:!tw-py-3 tw-transition-all tw-duration-[0.3s] hover:tw-scale-105 hover:tw-shadow-xl hover:tw-shadow-[#2da9de]/40 !tw-bg-[#2da9de] !tw-text-white tw-animate-pulse-slow tw-relative"
+              href="https://calendly.com/svelan-cleantechir/30min" target="_blank"
+            >
+              <i class="bi bi-calendar-check tw-text-lg"></i>
+              <span class="tw-font-semibold">Book a Demo</span>
+              <i
+                class="bi bi-arrow-right group-hover:tw-translate-x-1 tw-duration-300"
+              ></i>
+            </a>
+          </div>
+        </div>
+        <div
+          class="reveal-up tw-relative tw-mt-8 tw-flex tw-w-full tw-place-content-center tw-place-items-center max-md:tw-hidden"
+          id="dashboard-container"
+        >
+          <div
+            class="blue-bg-grad reveal-up tw-absolute tw-left-1/2 tw--translate-x-1/2 tw-top-[5%] tw-h-[200px] tw-w-[200px]"
+          ></div>
+
+          <div
+            class="tw-relative tw-max-w-[80%] tw-bg-white dark:tw-bg-black tw-border-[1px] dark:tw-border-[#36393c] lg:tw-w-[1200px]  tw-flex tw-shadow-xl max-lg:tw-h-[400px] max-lg:tw-w-full tw-overflow-hidden tw-min-w-[320px] md:tw-w-full tw-min-h-[400px] tw-rounded-xl tw-bg-transparent max-md:tw-max-w-full"
+            id="dashboard"
+          >
+            <div
+              class="blue-bg-grad tw-max-w-[80%] reveal-up tw-absolute tw-left-1/2 tw--translate-x-1/2 tw-top-[0%] lg:tw-max-w-[1000px] tw-h-full tw-w-full"
+            ></div>
+            <div class="black-animated-border tw-w-full tw-h-full tw-p-[2px]">
+              <div
+                class="tw-w-full tw-h-full tw-rounded-xl tw-overflow-hidden tw-flex"
+              >
+                <div
+                  class="tw-w-full tw-h-full tw-relative tw-bg-white dark:tw-bg-black tw-rounded-xl tw-overflow-hidden"
+                >
+
+                  
+                  <!-- EPSA Map Page Screenshot-->
+                  <div id="epsa-poster" class="tw-w-full tw-h-full tw-relative tw-bg-white dark:tw-bg-black tw-rounded-xl tw-overflow-hidden">
+                    <img
+                      src="./assets/images/home/epsa_map_light.png"
+                      alt="EPSA Map Page"
+                      class="tw-w-full tw-h-full tw-object-cover tw-rounded-xl dark:tw-hidden"
+                    />
+                    <img
+                      src="./assets/images/home/epsa_map_dark.png"
+                      alt="EPSA Map Page"
+                      class="tw-w-full tw-h-full tw-object-cover tw-rounded-xl tw-hidden dark:tw-block"
+                    />
+                  </div>
+                
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works section -->
+    <section id="how-it-works"
+      class="tw-relative tw-flex tw-w-full tw-max-w-[100vw] tw-flex-col tw-place-content-center tw-place-items-center tw-overflow-hidden tw-py-24 tw-px-8"
+    >
+      <!-- Background decorative elements -->
+      <div class="tw-absolute tw-inset-0 tw-overflow-hidden">
+        <div class="tw-absolute tw-top-20 tw-left-10 tw-w-72 tw-h-72 tw-bg-[#2da9de]/20 tw-rounded-full tw-blur-3xl"></div>
+        <div class="tw-absolute tw-bottom-20 tw-right-10 tw-w-72 tw-h-72 tw-bg-[#2da9de]/20 tw-rounded-full tw-blur-3xl"></div>
+      </div>
+
+      <div
+        class="tw-relative tw-w-full max-lg:tw-max-w-full tw-place-content-center tw-items-center tw-flex tw-flex-col tw-max-w-[90%] tw-gap-16 tw-p-4"
+      >
+        <div class="tw-text-center tw-max-w-4xl">
+          
+          <h3
+            class="reveal-up tw-text-7xl font-gotham-bold max-md:tw-text-5xl tw-text-center tw-leading-tight tw-bg-[#2da9de] tw-bg-clip-text tw-text-transparent tw-mb-6"
+          >
+            How It Works
+          </h3>
+          <p class="reveal-up tw-text-xl tw-text-center tw-text-gray-600 dark:tw-text-gray-300 tw-leading-relaxed tw-max-w-2xl tw-mx-auto font-avenir">
+            From targeted site identification to detailed report generation </p>
+        </div>
+
+        <!-- Steps Container -->
+        <div class="tw-relative tw-w-full tw-max-w-7xl">
+          <!-- Steps Container -->
+          <div class="tw-relative tw-flex tw-flex-col lg:tw-flex-row tw-gap-16 lg:tw-gap-12 tw-items-center tw-justify-between">
+            
+            <!-- Step 1 -->
+            <div class="tw-relative tw-flex tw-flex-col tw-items-center tw-gap-8 tw-max-w-sm tw-group">
+              <!-- Step Circle -->
+              <div class="tw-relative tw-z-10 tw-transition-all tw-duration-500 group-hover:tw-scale-110">
+                <div class="tw-w-24 tw-h-24 tw-bg-gradient-to-br tw-from-blue-500 tw-via-blue-600 tw-to-blue-700 tw-rounded-full tw-flex tw-items-center tw-justify-center tw-shadow-2xl tw-shadow-blue-500/30 tw-border-4 tw-border-white dark:tw-border-gray-800 tw-transition-all tw-duration-300 group-hover:tw-shadow-blue-500/50">
+                  <div class="tw-text-4xl tw-text-white tw-transition-transform tw-duration-300 group-hover:tw-scale-110">
+                    <i class="bi bi-upload"></i>
+                  </div>
+                </div>
+                <!-- Step Number -->
+                <div class="tw-absolute tw--top-3 tw--right-3 tw-w-10 tw-h-10 tw-bg-white dark:tw-bg-gray-800 tw-rounded-full tw-flex tw-items-center tw-justify-center tw-shadow-xl tw-border-3 tw-border-blue-500 tw-transition-all tw-duration-300 group-hover:tw-scale-110">
+                  <span class="tw-text-sm tw-font-black tw-text-blue-600">1</span>
+                </div>
+                <!-- Glow effect -->
+                <div class="tw-absolute tw-inset-0 tw-bg-blue-500/20 tw-rounded-full tw-blur-xl tw-scale-150 tw-opacity-0 group-hover:tw-opacity-100 tw-transition-opacity tw-duration-500"></div>
+              </div>
+              
+              <!-- Step Content -->
+              <div class="tw-text-center tw-bg-[#f6f7fb] dark:tw-bg-[#080808] tw-rounded-3xl tw-p-8 tw-shadow-2xl tw-border tw-border-white/20 dark:tw-border-gray-700/50 tw-backdrop-blur-xl tw-transition-all tw-duration-300 group-hover:tw-shadow-3xl group-hover:tw-border-blue-200 dark:group-hover:tw-border-blue-700">
+                <h4 class="tw-text-2xl font-gotham-bold tw-mb-4 tw-text-gray-900 dark:tw-text-white tw-transition-colors tw-duration-300">Upload or Select Site Boundary</h4>
+                <p class="tw-text-gray-600 dark:tw-text-gray-300 tw-leading-relaxed tw-text-base font-avenir">
+                  Upload KML/KMZ files, select existing parcels, or draw directly on the map. Multiple boundary creation methods supported with instant validation.
+                </p>
+              </div>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="tw-relative tw-flex tw-flex-col tw-items-center tw-gap-8 tw-max-w-sm tw-group">
+              <!-- Step Circle -->
+              <div class="tw-relative tw-z-10 tw-transition-all tw-duration-500 group-hover:tw-scale-110">
+                <div class="tw-w-24 tw-h-24 tw-bg-gradient-to-br tw-from-green-500 tw-via-green-600 tw-to-green-700 tw-rounded-full tw-flex tw-items-center tw-justify-center tw-shadow-2xl tw-shadow-green-500/30 tw-border-4 tw-border-white dark:tw-border-gray-800 tw-transition-all tw-duration-300 group-hover:tw-shadow-green-500/50">
+                  <div class="tw-text-4xl tw-text-white tw-transition-transform tw-duration-300 group-hover:tw-scale-110">
+                    <i class="bi bi-map"></i>
+                  </div>
+                </div>
+                <!-- Step Number -->
+                <div class="tw-absolute tw--top-3 tw--right-3 tw-w-10 tw-h-10 tw-bg-white dark:tw-bg-gray-800 tw-rounded-full tw-flex tw-items-center tw-justify-center tw-shadow-xl tw-border-3 tw-border-green-500 tw-transition-all tw-duration-300 group-hover:tw-scale-110">
+                  <span class="tw-text-sm tw-font-black tw-text-green-600">2</span>
+                </div>
+                <!-- Glow effect -->
+                <div class="tw-absolute tw-inset-0 tw-bg-green-500/20 tw-rounded-full tw-blur-xl tw-scale-150 tw-opacity-0 group-hover:tw-opacity-100 tw-transition-opacity tw-duration-500"></div>
+              </div>
+              
+              <!-- Step Content -->
+              <div class="tw-text-center tw-bg-[#f6f7fb] dark:tw-bg-[#080808] tw-rounded-3xl tw-p-8 tw-shadow-2xl tw-border tw-border-white/20 dark:tw-border-gray-700/50 tw-backdrop-blur-xl tw-transition-all tw-duration-300 group-hover:tw-shadow-3xl group-hover:tw-border-green-200 dark:group-hover:tw-border-green-700">
+                <h4 class="tw-text-2xl font-gotham-bold tw-mb-4 tw-text-gray-900 dark:tw-text-white tw-transition-colors tw-duration-300">Generate Constraint Map</h4>
+                <p class="tw-text-gray-600 dark:tw-text-gray-300 tw-leading-relaxed tw-text-base font-avenir">
+                  Our AI analyzes environmental constraints, infrastructure access, regulatory requirements, and community sentiment to create a comprehensive constraint map in real-time.
+                </p>
+              </div>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="tw-relative tw-flex tw-flex-col tw-items-center tw-gap-8 tw-max-w-sm tw-group">
+              <!-- Step Circle -->
+              <div class="tw-relative tw-z-10 tw-transition-all tw-duration-500 group-hover:tw-scale-110">
+                <div class="tw-w-24 tw-h-24 tw-bg-gradient-to-br tw-from-purple-500 tw-via-purple-600 tw-to-purple-700 tw-rounded-full tw-flex tw-items-center tw-justify-center tw-shadow-2xl tw-shadow-purple-500/30 tw-border-4 tw-border-white dark:tw-border-gray-800 tw-transition-all tw-duration-300 group-hover:tw-shadow-purple-500/50">
+                  <div class="tw-text-4xl tw-text-white tw-transition-transform tw-duration-300 group-hover:tw-scale-110">
+                    <i class="bi bi-file-earmark-text"></i>
+                  </div>
+                </div>
+                <!-- Step Number -->
+                <div class="tw-absolute tw--top-3 tw--right-3 tw-w-10 tw-h-10 tw-bg-white dark:tw-bg-gray-800 tw-rounded-full tw-flex tw-items-center tw-justify-center tw-shadow-xl tw-border-3 tw-border-purple-500 tw-transition-all tw-duration-300 group-hover:tw-scale-110">
+                  <span class="tw-text-sm tw-font-black tw-text-purple-600">3</span>
+                </div>
+                <!-- Glow effect -->
+                <div class="tw-absolute tw-inset-0 tw-bg-purple-500/20 tw-rounded-full tw-blur-xl tw-scale-150 tw-opacity-0 group-hover:tw-opacity-100 tw-transition-opacity tw-duration-500"></div>
+              </div>
+              
+              <!-- Step Content -->
+              <div class="tw-text-center tw-bg-[#f6f7fb] dark:tw-bg-[#080808] tw-rounded-3xl tw-p-8 tw-shadow-2xl tw-border tw-border-white/20 dark:tw-border-gray-700/50 tw-backdrop-blur-xl tw-transition-all tw-duration-300 group-hover:tw-shadow-3xl group-hover:tw-border-purple-200 dark:group-hover:tw-border-purple-700">
+                <h4 class="tw-text-2xl font-gotham-bold tw-mb-4 tw-text-gray-900 dark:tw-text-white tw-transition-colors tw-duration-300">Get Report</h4>
+                <p class="tw-text-gray-600 dark:tw-text-gray-300 tw-leading-relaxed tw-text-base font-avenir">
+                  Receive a professional DDR report in minutes with detailed analysis, risk assessments, and recommendations ready for investors and stakeholders.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- trusted by section -->
+    <section
+      class="tw-relative tw-flex tw-w-full tw-max-w-[100vw] tw-flex-col tw-place-content-center tw-place-items-center tw-overflow-hidden tw-p-8"
+    >
+      <h2 class="reveal-up tw-text-3xl max-md:tw-text-xl tw-uppercase font-gotham-bold">
+        Trusted by 
+      </h2>
+
+      <div class="reveal-up ">
+        <div
+          class=" lg:w-place-content-center tw-mt-10 tw-flex tw-w-full tw-gap-5 max-md:tw-gap-2"
+        >
+          <!-- add the brands using your app  -->
+          <div class="carousel-img tw-h-[60px] tw-w-[150px]">
+            <img
+              src="./assets/images/brand-logos/pe.svg"
+              alt="participate.energy"
+              class="tw-h-full tw-w-full tw-object-contain tw-grayscale tw-transition-colors hover:tw-grayscale-0"
+              srcset=""
+            />
+          </div>
+          <div class="carousel-img tw-h-[60px] tw-w-[150px]">
+            <img
+              src="./assets/images/brand-logos/suncommon.svg"
+              alt="suncommon"
+              class="tw-h-full tw-w-full tw-object-contain tw-grayscale tw-transition-colors hover:tw-grayscale-0"
+              srcset=""
+            />
+          </div>
+          <div class="carousel-img tw-h-[60px] tw-w-[150px]">
+            <img
+              src="./assets/images/brand-logos/logo-fellowship-energy.svg"
+              alt="fellowship-energy"
+              class="tw-h-full tw-w-full tw-object-contain tw-grayscale tw-transition-colors hover:tw-grayscale-0"
+              srcset=""
+            />
+          </div>
+          <div class="carousel-img tw-h-[60px] tw-w-[150px]">
+            <img
+              src="./assets/images/brand-logos/trina-Solar.svg"
+              alt="trina-Solar"
+              class="tw-h-full tw-w-full tw-object-contain tw-grayscale tw-transition-colors hover:tw-grayscale-0"
+              srcset=""
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+
+    <!-- features section -->
+    <section
+      id="features"
+      class="tw-relative tw-flex tw-w-full tw-min-h-[120vh] max-md:tw-min-h-[90vh] tw-flex-col tw-place-content-center tw-place-items-center tw-overflow-hidden tw-py-24 tw-px-8"
+    >
+      <!-- Background decorative elements -->
+      <div class="tw-absolute tw-inset-0 tw-overflow-hidden">
+        <div class="tw-absolute tw-top-20 tw-left-10 tw-w-96 tw-h-96 tw-bg-[#2da9de]/10 tw-rounded-full tw-blur-3xl tw-animate-pulse"></div>
+        <div class="tw-absolute tw-bottom-20 tw-right-10 tw-w-96 tw-h-96 tw-bg-[#2da9de]/10 tw-rounded-full tw-blur-3xl tw-animate-pulse tw-animation-delay-1000"></div>
+        <div class="tw-absolute tw-top-1/2 tw-left-1/2 tw--translate-x-1/2 tw--translate-y-1/2 tw-w-[800px] tw-h-[800px] tw-bg-gradient-to-r tw-from-blue-500/5 tw-via-purple-500/5 tw-to-green-500/5 tw-rounded-full tw-blur-3xl"></div>
+      </div>
+
+      <div
+        class="tw-relative tw-w-full max-lg:tw-max-w-full tw-place-content-center tw-items-center tw-flex tw-flex-col tw-max-w-[90%] tw-gap-16 tw-p-4"
+      >
+        <div class="tw-text-center tw-max-w-4xl">
+          <h3
+            class="reveal-up tw-text-7xl font-gotham-bold max-md:tw-text-5xl tw-text-center tw-leading-tight tw-bg-[#2da9de] tw-bg-clip-text tw-text-transparent tw-mb-6"
+          >
+            Features
+          </h3>
+          <p class="reveal-up tw-text-xl tw-text-center tw-text-gray-600 dark:tw-text-gray-300 tw-leading-relaxed tw-max-w-2xl tw-mx-auto font-avenir">
+            Comprehensive AI-powered tools designed to revolutionize renewable energy project development and due diligence.
+          </p>
+        </div>
+
+        <!-- Features Grid -->
+        <div
+          class="tw-relative tw-w-full tw-max-w-7xl tw-grid tw-grid-cols-1 md:tw-grid-cols-2 lg:tw-grid-cols-3 tw-gap-8 tw-p-4"
+        >
+          <!-- Feature Card 1: AI-Powered Sentiment Analysis -->
+          <div
+            class="reveal-up tw-group tw-relative tw-overflow-hidden tw-rounded-2xl tw-bg-[#f6f7fb] dark:tw-bg-[#080808] tw-backdrop-blur-xl tw-border tw-border-white/20 dark:tw-border-gray-700/50 tw-shadow-2xl hover:tw-shadow-3xl hover:tw-scale-105"
+          >
+            <!-- Icon Container -->
+            <div class="tw-relative tw-p-8 tw-text-center">
+              <div class="tw-relative tw-inline-flex tw-items-center tw-justify-center tw-w-20 tw-h-20 tw-mb-6 tw-bg-gradient-to-br tw-from-blue-500 tw-via-blue-600 tw-to-blue-700 tw-rounded-2xl tw-shadow-2xl tw-shadow-blue-500/30 tw-transition-all tw-duration-500 group-hover:tw-scale-110">
+                <i class="bi bi-cpu tw-text-3xl tw-text-white tw-transition-transform tw-duration-300 group-hover:tw-scale-110"></i>
+              </div>
+              
+              <h4 class="tw-text-2xl font-gotham-bold tw-mb-4 tw-text-gray-900 dark:tw-text-white">
+                AI-Powered Sentiment Analysis
+              </h4>
+              <p class="tw-text-gray-600 dark:tw-text-gray-300 tw-leading-relaxed tw-text-base tw-px-4 font-avenir">
+                Understand political and community support for renewable projects using AI-driven analysis of local sentiment and regulatory climate.
+              </p>
+            </div>
+          </div>
+
+          <!-- Feature Card 2: Environmental Constraint Analysis -->
+          <div
+            class="reveal-up tw-group tw-relative tw-overflow-hidden tw-rounded-2xl tw-bg-[#f6f7fb] dark:tw-bg-[#080808] tw-backdrop-blur-xl tw-border tw-border-white/20 dark:tw-border-gray-700/50 tw-shadow-2xl  hover:tw-shadow-3xl hover:tw-scale-105"
+          >
+            <!-- Icon Container -->
+            <div class="tw-relative tw-p-8 tw-text-center">
+              <div class="tw-relative tw-inline-flex tw-items-center tw-justify-center tw-w-20 tw-h-20 tw-mb-6 tw-bg-gradient-to-br tw-from-green-500 tw-via-green-600 tw-to-green-700 tw-rounded-2xl tw-shadow-2xl tw-shadow-green-500/30 tw-transition-all tw-duration-500 group-hover:tw-scale-110">
+                <i class="bi bi-shield-check tw-text-3xl tw-text-white tw-transition-transform tw-duration-300 group-hover:tw-scale-110"></i>
+              </div>
+              
+              <h4 class="tw-text-2xl font-gotham-bold tw-mb-4 tw-text-gray-900 dark:tw-text-white">
+                Environmental Constraint Analysis
+              </h4>
+              <p class="tw-text-gray-600 dark:tw-text-gray-300 tw-leading-relaxed tw-text-base tw-px-4 font-avenir">
+                Automated environmental risk assessment and mapping including wetlands, flood zones, endangered species, and protected areas.
+              </p>
+            </div>
+          </div>
+
+          <!-- Feature Card 3: Infrastructure Intelligence -->
+          <div
+            class="reveal-up tw-group tw-relative tw-overflow-hidden tw-rounded-2xl tw-bg-[#f6f7fb] dark:tw-bg-[#080808] tw-backdrop-blur-xl tw-border tw-border-white/20 dark:tw-border-gray-700/50 tw-shadow-2xl  hover:tw-shadow-3xl hover:tw-scale-105"
+          >
+            <!-- Icon Container -->
+            <div class="tw-relative tw-p-8 tw-text-center">
+              <div class="tw-relative tw-inline-flex tw-items-center tw-justify-center tw-w-20 tw-h-20 tw-mb-6 tw-bg-gradient-to-br tw-from-purple-500 tw-via-purple-600 tw-to-purple-700 tw-rounded-2xl tw-shadow-2xl tw-shadow-purple-500/30 tw-transition-all tw-duration-500 group-hover:tw-scale-110">
+                <i class="bi bi-diagram-3 tw-text-3xl tw-text-white tw-transition-transform tw-duration-300 group-hover:tw-scale-110"></i>
+              </div>
+              
+              <h4 class="tw-text-2xl font-gotham-bold tw-mb-4 tw-text-gray-900 dark:tw-text-white">
+                Infrastructure Intelligence
+              </h4>
+              <p class="tw-text-gray-600 dark:tw-text-gray-300 tw-leading-relaxed tw-text-base tw-px-4 font-avenir">
+                Real-time infrastructure proximity and access analysis including transmission lines, substations, roads, and interconnection points.
+              </p>
+            </div>
+          </div>
+
+          <!-- Feature Card 4: Regulatory Compliance Check -->
+          <div
+            class="reveal-up tw-group tw-relative tw-overflow-hidden tw-rounded-2xl tw-bg-[#f6f7fb] dark:tw-bg-[#080808] tw-backdrop-blur-xl tw-border tw-border-white/20 dark:tw-border-gray-700/50 tw-shadow-2xl  hover:tw-shadow-3xl hover:tw-scale-105"
+          >
+            <!-- Icon Container -->
+            <div class="tw-relative tw-p-8 tw-text-center">
+              <div class="tw-relative tw-inline-flex tw-items-center tw-justify-center tw-w-20 tw-h-20 tw-mb-6 tw-bg-gradient-to-br tw-from-orange-500 tw-via-orange-600 tw-to-orange-700 tw-rounded-2xl tw-shadow-2xl tw-shadow-orange-500/30 tw-transition-all tw-duration-500 group-hover:tw-scale-110">
+                <i class="bi bi-clipboard-check tw-text-3xl tw-text-white tw-transition-transform tw-duration-300 group-hover:tw-scale-110"></i>
+              </div>
+              
+              <h4 class="tw-text-2xl font-gotham-bold tw-mb-4 tw-text-gray-900 dark:tw-text-white">
+                Regulatory Compliance Check
+              </h4>
+              <p class="tw-text-gray-600 dark:tw-text-gray-300 tw-leading-relaxed tw-text-base tw-px-4 font-avenir">
+                Automated zoning and regulatory requirement screening for federal, state, and local permitting requirements.
+              </p>
+            </div>
+          </div>
+
+          <!-- Feature Card 5: Instant DDR Report -->
+          <div
+            class="reveal-up tw-group tw-relative tw-overflow-hidden tw-rounded-2xl tw-bg-[#f6f7fb] dark:tw-bg-[#080808] tw-backdrop-blur-xl tw-border tw-border-white/20 dark:tw-border-gray-700/50 tw-shadow-2xl  hover:tw-shadow-3xl hover:tw-scale-105"
+          >
+            <!-- Icon Container -->
+            <div class="tw-relative tw-p-8 tw-text-center">
+              <div class="tw-relative tw-inline-flex tw-items-center tw-justify-center tw-w-20 tw-h-20 tw-mb-6 tw-bg-gradient-to-br tw-from-yellow-500 tw-via-yellow-600 tw-to-yellow-700 tw-rounded-2xl tw-shadow-2xl tw-shadow-yellow-500/30 tw-transition-all tw-duration-500 group-hover:tw-scale-110">
+                <i class="bi bi-lightning tw-text-3xl tw-text-white tw-transition-transform tw-duration-300 group-hover:tw-scale-110"></i>
+              </div>
+              
+              <h4 class="tw-text-2xl font-gotham-bold tw-mb-4 tw-text-gray-900 dark:tw-text-white">
+                Instant DDR Report
+              </h4>
+              <p class="tw-text-gray-600 dark:tw-text-gray-300 tw-leading-relaxed tw-text-base tw-px-4 font-avenir">
+                From site selection to comprehensive feasibility report in minutes, not weeks. Professional DDR reports ready for investors.
+              </p>
+            </div>
+          </div>
+
+          <!-- Feature Card 6: Engineered by CIR's DDR Team -->
+          <div
+            class="reveal-up tw-group tw-relative tw-overflow-hidden tw-rounded-2xl tw-bg-[#f6f7fb] dark:tw-bg-[#080808] tw-backdrop-blur-xl tw-border tw-border-white/20 dark:tw-border-gray-700/50 tw-shadow-2xl  hover:tw-shadow-3xl hover:tw-scale-105"
+          >
+            <!-- Icon Container -->
+            <div class="tw-relative tw-p-8 tw-text-center">
+              <div class="tw-relative tw-inline-flex tw-items-center tw-justify-center tw-w-20 tw-h-20 tw-mb-6 tw-bg-gradient-to-br tw-from-red-500 tw-via-red-600 tw-to-red-700 tw-rounded-2xl tw-shadow-2xl tw-shadow-red-500/30 tw-transition-all tw-duration-500 group-hover:tw-scale-110">
+                <i class="bi bi-people tw-text-3xl tw-text-white tw-transition-transform tw-duration-300 group-hover:tw-scale-110"></i>
+              </div>
+              
+              <h4 class="tw-text-2xl font-gotham-bold tw-mb-4 tw-text-gray-900 dark:tw-text-white">
+                Engineered by CIR's DDR Team
+              </h4>
+              <p class="tw-text-gray-600 dark:tw-text-gray-300 tw-leading-relaxed tw-text-base tw-px-4 font-avenir">
+                Refined by thousands of manual DDRs—EPSA automates what CIR has perfected over years of real-world project screening.
+              </p>
+            </div>
+          </div>
+        </div>
+
+       
+      </div>
+    </section>
+
+    <!-- vs Traditional DDR Comparison Section -->
+    <!-- <section class="tw-flex tw-w-full tw-flex-col tw-place-items-center tw-py-20 tw-px-4 tw-bg-gradient-to-b tw-from-transparent tw-via-[#2da9de]/5 tw-to-transparent" id="comparison">
+      <div class="tw-max-w-6xl tw-w-full">
+        <h3 class="reveal-up tw-text-5xl font-gotham-bold tw-text-center tw-mb-4 max-md:tw-text-3xl">
+          <span class="tw-text-[#2da9de]">EPSA</span> vs Traditional DDR
+        </h3>
+        <p class="reveal-up tw-text-xl tw-text-center tw-text-gray-600 dark:tw-text-gray-300 tw-mb-12 tw-max-w-2xl tw-mx-auto font-avenir">
+          See why leading energy developers are switching to AI-powered due diligence
+        </p>
+
+        <div class="tw-overflow-x-auto tw-rounded-2xl tw-shadow-2xl tw-border tw-border-gray-200 dark:tw-border-gray-700">
+          <table class="tw-w-full tw-min-w-[600px]">
+            <thead>
+              <tr class="tw-bg-gray-100 dark:tw-bg-gray-800">
+                <th class="tw-py-5 tw-px-6 tw-text-left font-gotham-bold tw-text-gray-900 dark:tw-text-white tw-text-lg">Comparison</th>
+                <th class="tw-py-5 tw-px-6 tw-text-center font-gotham-bold tw-text-[#2da9de] tw-text-lg tw-bg-[#2da9de]/10">
+                  <div class="tw-flex tw-items-center tw-justify-center tw-gap-2">
+                    <i class="bi bi-lightning-fill"></i> EPSA
+                  </div>
+                </th>
+                <th class="tw-py-5 tw-px-6 tw-text-center font-gotham-bold tw-text-gray-600 dark:tw-text-gray-400 tw-text-lg">Traditional DDR</th>
+              </tr>
+            </thead>
+            <tbody class="tw-divide-y tw-divide-gray-200 dark:tw-divide-gray-700">
+              <tr class="reveal-up tw-bg-white dark:tw-bg-[#0a0a0a] hover:tw-bg-gray-50 dark:hover:tw-bg-gray-900 tw-transition-colors">
+                <td class="tw-py-4 tw-px-6 font-avenir tw-text-gray-800 dark:tw-text-gray-200">
+                  <i class="bi bi-clock tw-text-[#2da9de] tw-mr-2"></i> Time to Report
+                </td>
+                <td class="tw-py-4 tw-px-6 tw-text-center tw-font-bold tw-text-green-600 tw-bg-[#2da9de]/5">60 seconds</td>
+                <td class="tw-py-4 tw-px-6 tw-text-center tw-text-gray-600 dark:tw-text-gray-400">2-4 weeks</td>
+              </tr>
+              <tr class="reveal-up tw-bg-white dark:tw-bg-[#0a0a0a] hover:tw-bg-gray-50 dark:hover:tw-bg-gray-900 tw-transition-colors">
+                <td class="tw-py-4 tw-px-6 font-avenir tw-text-gray-800 dark:tw-text-gray-200">
+                  <i class="bi bi-cash-stack tw-text-[#2da9de] tw-mr-2"></i> Cost per Report
+                </td>
+                <td class="tw-py-4 tw-px-6 tw-text-center tw-font-bold tw-text-green-600 tw-bg-[#2da9de]/5">$999</td>
+                <td class="tw-py-4 tw-px-6 tw-text-center tw-text-gray-600 dark:tw-text-gray-400">$5,000 - $15,000</td>
+              </tr>
+              <tr class="reveal-up tw-bg-white dark:tw-bg-[#0a0a0a] hover:tw-bg-gray-50 dark:hover:tw-bg-gray-900 tw-transition-colors">
+                <td class="tw-py-4 tw-px-6 font-avenir tw-text-gray-800 dark:tw-text-gray-200">
+                  <i class="bi bi-geo-alt tw-text-[#2da9de] tw-mr-2"></i> Data Sources
+                </td>
+                <td class="tw-py-4 tw-px-6 tw-text-center tw-font-bold tw-text-green-600 tw-bg-[#2da9de]/5">50+ integrated APIs</td>
+                <td class="tw-py-4 tw-px-6 tw-text-center tw-text-gray-600 dark:tw-text-gray-400">Manual research</td>
+              </tr>
+              <tr class="reveal-up tw-bg-white dark:tw-bg-[#0a0a0a] hover:tw-bg-gray-50 dark:hover:tw-bg-gray-900 tw-transition-colors">
+                <td class="tw-py-4 tw-px-6 font-avenir tw-text-gray-800 dark:tw-text-gray-200">
+                  <i class="bi bi-cpu tw-text-[#2da9de] tw-mr-2"></i> AI Sentiment Analysis
+                </td>
+                <td class="tw-py-4 tw-px-6 tw-text-center tw-bg-[#2da9de]/5"><i class="bi bi-check-circle-fill tw-text-green-500 tw-text-xl"></i></td>
+                <td class="tw-py-4 tw-px-6 tw-text-center"><i class="bi bi-x-circle-fill tw-text-gray-400 tw-text-xl"></i></td>
+              </tr>
+              <tr class="reveal-up tw-bg-white dark:tw-bg-[#0a0a0a] hover:tw-bg-gray-50 dark:hover:tw-bg-gray-900 tw-transition-colors">
+                <td class="tw-py-4 tw-px-6 font-avenir tw-text-gray-800 dark:tw-text-gray-200">
+                  <i class="bi bi-arrow-repeat tw-text-[#2da9de] tw-mr-2"></i> Real-time Updates
+                </td>
+                <td class="tw-py-4 tw-px-6 tw-text-center tw-bg-[#2da9de]/5"><i class="bi bi-check-circle-fill tw-text-green-500 tw-text-xl"></i></td>
+                <td class="tw-py-4 tw-px-6 tw-text-center"><i class="bi bi-x-circle-fill tw-text-gray-400 tw-text-xl"></i></td>
+              </tr>
+              <tr class="reveal-up tw-bg-white dark:tw-bg-[#0a0a0a] hover:tw-bg-gray-50 dark:hover:tw-bg-gray-900 tw-transition-colors">
+                <td class="tw-py-4 tw-px-6 font-avenir tw-text-gray-800 dark:tw-text-gray-200">
+                  <i class="bi bi-graph-up tw-text-[#2da9de] tw-mr-2"></i> Scalability
+                </td>
+                <td class="tw-py-4 tw-px-6 tw-text-center tw-font-bold tw-text-green-600 tw-bg-[#2da9de]/5">Unlimited sites</td>
+                <td class="tw-py-4 tw-px-6 tw-text-center tw-text-gray-600 dark:tw-text-gray-400">1 site at a time</td>
+              </tr>
+              <tr class="reveal-up tw-bg-white dark:tw-bg-[#0a0a0a] hover:tw-bg-gray-50 dark:hover:tw-bg-gray-900 tw-transition-colors">
+                <td class="tw-py-4 tw-px-6 font-avenir tw-text-gray-800 dark:tw-text-gray-200">
+                  <i class="bi bi-shield-check tw-text-[#2da9de] tw-mr-2"></i> Accuracy
+                </td>
+                <td class="tw-py-4 tw-px-6 tw-text-center tw-font-bold tw-text-green-600 tw-bg-[#2da9de]/5">AI-verified data</td>
+                <td class="tw-py-4 tw-px-6 tw-text-center tw-text-gray-600 dark:tw-text-gray-400">Human error prone</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="tw-text-center tw-mt-10">
+          <a 
+            href="https://epsa.app/map" 
+            class="reveal-up tw-inline-flex tw-items-center tw-gap-2 tw-bg-[#2da9de] hover:tw-bg-[#2599c9] tw-text-white tw-font-semibold tw-py-4 tw-px-8 tw-rounded-xl tw-transition-all tw-duration-300 hover:tw-scale-105 tw-shadow-lg hover:tw-shadow-xl"
+          >
+            <span>Try EPSA Free</span>
+            <i class="bi bi-arrow-right"></i>
+          </a>
+          <p class="tw-text-gray-500 tw-text-sm tw-mt-3 font-avenir">No credit card required</p>
+        </div>
+      </div>
+    </section> -->
+
+    <section
+      class="tw-flex tw-min-h-[100vh] tw-w-full tw-flex-col tw-place-content-center tw-place-items-center tw-p-[2%] tw-hidden"
+    >
+      <h3
+        class="reveal-up tw-text-4xl font-gotham-bold tw-text-center max-md:tw-text-2xl"
+      >
+        What our users say about EPSA
+      </h3>
+      <!-- Testimonials -->
+      <div
+        class="tw-mt-20 tw-gap-10 tw-space-y-8 max-md:tw-columns-1 lg:tw-columns-2 xl:tw-columns-3"
+      >
+        <div
+          class="reveal-up tw-flex tw-h-fit tw-w-[350px] tw-break-inside-avoid tw-flex-col tw-gap-4 tw-rounded-lg tw-border-[1px] tw-bg-[#f6f7fb] dark:tw-bg-[#080808] dark:tw-border-[#1f2123] tw-p-4 max-lg:tw-w-[320px]"
+        >
+          <div class="tw-flex tw-place-items-center tw-gap-3">
+            <div
+              class="tw-h-[50px] tw-w-[50px] tw-overflow-hidden tw-rounded-full"
+            >
+              <img
+                src="./assets/images/people/man2.jpg"
+                class="tw-h-full tw-w-full tw-object-cover"
+                alt="man"
+              />
+            </div>
+            <div class="tw-flex tw-flex-col tw-gap-1">
+              <div class="tw-font-semibold font-gotham-medium">Michael Chen</div>
+              <div class="tw-text-gray-700 dark:tw-text-gray-300 font-avenir">Solar Development, CTO</div>
+            </div>
+          </div>
+
+          <p class="tw-mt-4 tw-text-gray-800 dark:tw-text-gray-200 font-avenir">
+            "EPSA cut our site screening time from weeks to hours. The automated constraint analysis is incredibly accurate and saved us thousands in manual assessment costs."
+          </p>
+        </div>
+
+        <div
+          class="reveal-up tw-flex tw-h-fit tw-w-[350px] tw-break-inside-avoid tw-flex-col tw-gap-4 tw-rounded-lg tw-border-[1px] tw-bg-[#f6f7fb] dark:tw-bg-[#080808] dark:tw-border-[#1f2123] tw-p-4 max-lg:tw-w-[320px]"
+        >
+          <div class="tw-flex tw-place-items-center tw-gap-3">
+            <div
+              class="tw-h-[50px] tw-w-[50px] tw-overflow-hidden tw-rounded-full"
+            >
+              <img
+                src="./assets/images/people/women.jpg"
+                class="tw-h-full tw-w-full tw-object-cover"
+                alt="women"
+              />
+            </div>
+            <div class="tw-flex tw-flex-col tw-gap-1">
+              <div class="tw-font-semibold font-gotham-medium">Sarah Johnson</div>
+              <div class="tw-text-gray-700 dark:tw-text-gray-300 font-avenir">Wind Energy Corp, CEO</div>
+            </div>
+          </div>
+
+          <p class="tw-mt-4 tw-text-gray-800 dark:tw-text-gray-200 font-avenir">
+            "The infrastructure intelligence feature helped us identify optimal interconnection points and saved months of manual research."
+          </p>
+        </div>
+
+        <div
+          class="reveal-up tw-flex tw-h-fit tw-w-[350px] tw-break-inside-avoid tw-flex-col tw-gap-4 tw-rounded-lg tw-border-[1px] tw-bg-[#f6f7fb] dark:tw-bg-[#080808] dark:tw-border-[#1f2123] tw-p-4 max-lg:tw-w-[320px]"
+        >
+          <div class="tw-flex tw-place-items-center tw-gap-3">
+            <div
+              class="tw-h-[50px] tw-w-[50px] tw-overflow-hidden tw-rounded-full"
+            >
+              <img
+                src="./assets/images/people/man.jpg"
+                class="tw-h-full tw-w-full tw-object-cover"
+                alt="man"
+              />
+            </div>
+            <div class="tw-flex tw-flex-col tw-gap-1">
+              <div class="tw-font-semibold font-gotham-medium">David Rodriguez</div>
+              <div class="tw-text-gray-700 dark:tw-text-gray-300 font-avenir">
+                Renewable Capital, CEO
+              </div>
+            </div>
+          </div>
+
+          <p class="tw-mt-4 tw-text-gray-800 dark:tw-text-gray-200 font-avenir">
+            "EPSA's regulatory compliance check caught zoning issues we missed. The automated DDR reports are comprehensive and professional - exactly what investors need to see."
+          </p>
+        </div>
+
+        <div
+          class="reveal-up tw-flex tw-h-fit tw-w-[350px] tw-break-inside-avoid tw-flex-col tw-gap-4 tw-rounded-lg tw-border-[1px] tw-bg-[#f6f7fb] dark:tw-bg-[#080808] dark:tw-border-[#1f2123] tw-p-4 max-lg:tw-w-[320px]"
+        >
+          <div class="tw-flex tw-place-items-center tw-gap-3">
+            <div
+              class="tw-h-[50px] tw-w-[50px] tw-overflow-hidden tw-rounded-full"
+            >
+              <img
+                src="./assets/images/people/man2.jpg"
+                class="tw-h-full tw-w-full tw-object-cover"
+                alt="man"
+              />
+            </div>
+            <div class="tw-flex tw-flex-col tw-gap-1">
+              <div class="tw-font-semibold font-gotham-medium">Ben Alfert</div>
+              <div class="tw-text-gray-700 dark:tw-text-gray-300 font-avenir">
+                Energy Analytics, CTO
+              </div>
+            </div>
+          </div>
+
+          <p class="tw-mt-4 tw-text-gray-800 dark:tw-text-gray-200 font-avenir">
+            "The AI-powered sentiment analysis gave us insights into community support that traditional methods couldn't provide."
+          </p>
+        </div>
+
+        <div
+          class="reveal-up tw-flex tw-h-fit tw-w-[350px] tw-break-inside-avoid tw-flex-col tw-gap-4 tw-rounded-lg tw-border-[1px] tw-bg-[#f6f7fb] dark:tw-bg-[#080808] dark:tw-border-[#1f2123] tw-p-4 max-lg:tw-w-[320px]"
+        >
+          <div class="tw-flex tw-place-items-center tw-gap-3">
+            <div
+              class="tw-h-[50px] tw-w-[50px] tw-overflow-hidden tw-rounded-full"
+            >
+              <img
+                src="./assets/images/people/women.jpg"
+                class="tw-h-full tw-w-full tw-object-cover"
+                alt="women"
+              />
+            </div>
+            <div class="tw-flex tw-flex-col tw-gap-1">
+              <div class="tw-font-semibold font-gotham-medium">Rachel Green</div>
+              <div class="tw-text-gray-700 dark:tw-text-gray-300 font-avenir">Environmental Consulting, CTO</div>
+            </div>
+          </div>
+
+          <p class="tw-mt-4 tw-text-gray-800 dark:tw-text-gray-200 font-avenir">
+            "EPSA's environmental constraint analysis is incredibly detailed. It identified wetland boundaries and flood zones that saved us from costly development mistakes."
+          </p>
+        </div>
+
+        <div
+          class="reveal-up tw-flex tw-h-fit tw-w-[350px] tw-break-inside-avoid tw-flex-col tw-gap-4 tw-rounded-lg tw-border-[1px] tw-bg-[#f6f7fb] dark:tw-bg-[#080808] dark:tw-border-[#1f2123] tw-p-4 max-lg:tw-w-[320px]"
+        >
+          <div class="tw-flex tw-place-items-center tw-gap-3">
+            <div
+              class="tw-h-[50px] tw-w-[50px] tw-overflow-hidden tw-rounded-full"
+            >
+              <img
+                src="./assets/images/people/man.jpg"
+                class="tw-h-full tw-w-full tw-object-cover"
+                alt="man"
+              />
+            </div>
+            <div class="tw-flex tw-flex-col tw-gap-1">
+              <div class="tw-font-semibold font-gotham-medium">Jamie Wilson</div>
+              <div class="tw-text-gray-700 dark:tw-text-gray-300 font-avenir">
+                Clean Energy Partners, CEO
+              </div>
+            </div>
+          </div>
+
+          <p class="tw-mt-4 tw-text-gray-800 dark:tw-text-gray-200 font-avenir">
+            "The instant DDR report generation is game-changing. What used to take our team weeks now happens in minutes with EPSA's automated analysis."
+          </p>
+        </div>
+      </div>
+    </section>
+
+ 
+
+    <!-- About Section -->
+    <section
+      id="about"
+      class="tw-relative tw-flex tw-w-full tw-max-w-[100vw] tw-flex-col tw-place-content-center tw-place-items-center tw-overflow-hidden tw-py-24 tw-px-8"
+    >
+      <!-- Background decorative elements -->
+      <div class="tw-absolute tw-inset-0 tw-overflow-hidden">
+        <div class="tw-absolute tw-top-20 tw-left-10 tw-w-96 tw-h-96 tw-bg-[#2da9de]/10 tw-rounded-full tw-blur-3xl"></div>
+        <div class="tw-absolute tw-bottom-20 tw-right-10 tw-w-96 tw-h-96 tw-bg-[#2da9de]/10 tw-rounded-full tw-blur-3xl"></div>
+      </div>
+
+      <div
+        class="tw-relative tw-w-full max-lg:tw-max-w-full tw-place-content-center tw-items-center tw-flex tw-flex-col tw-max-w-[90%] tw-gap-16 tw-p-4"
+      >
+        <div class="tw-text-center tw-max-w-4xl">
+          <h3
+            class="reveal-up tw-text-7xl font-gotham-bold max-md:tw-text-5xl tw-text-center tw-leading-tight tw-bg-[#2da9de] tw-bg-clip-text tw-text-transparent tw-mb-6"
+          >
+            About EPSA
+          </h3>
+          <p class="reveal-up tw-text-xl tw-text-center tw-text-gray-600 dark:tw-text-gray-300 tw-leading-relaxed tw-max-w-3xl tw-mx-auto font-avenir">
+            Revolutionizing renewable energy project development through AI-powered due diligence and comprehensive site analysis.
+          </p>
+        </div>
+
+        <!-- About Content Grid -->
+        <div class="tw-relative tw-w-full tw-max-w-7xl tw-grid tw-grid-cols-1 lg:tw-grid-cols-2 tw-gap-12 tw-items-center">
+          
+          <!-- Left Column: Mission & Vision -->
+          <div class="tw-space-y-8">
+            <!-- Mission -->
+            <div class="reveal-up tw-group tw-relative tw-overflow-hidden tw-rounded-2xl tw-bg-[#f6f7fb] dark:tw-bg-[#080808] tw-backdrop-blur-xl tw-border tw-border-white/20 dark:tw-border-gray-700/50 tw-shadow-2xl tw-p-8">
+              <div class="tw-flex tw-items-center tw-gap-4 tw-mb-6">
+                <div class="tw-w-16 tw-h-16 tw-bg-gradient-to-br tw-from-blue-500 tw-via-blue-600 tw-to-blue-700 tw-rounded-xl tw-flex tw-items-center tw-justify-center tw-shadow-lg">
+                  <i class="bi bi-bullseye tw-text-2xl tw-text-white"></i>
+                </div>
+                <h4 class="tw-text-2xl font-gotham-bold tw-text-gray-900 dark:tw-text-white">Our Mission</h4>
+              </div>
+              <p class="tw-text-gray-600 dark:tw-text-gray-300 tw-leading-relaxed tw-text-lg font-avenir">
+                To accelerate the transition to renewable energy by providing developers with instant, comprehensive due diligence capabilities that reduce project risk and accelerate deployment timelines.
+              </p>
+            </div>
+
+            <!-- Vision -->
+            <div class="reveal-up tw-group tw-relative tw-overflow-hidden tw-rounded-2xl tw-bg-[#f6f7fb] dark:tw-bg-[#080808] tw-backdrop-blur-xl tw-border tw-border-white/20 dark:tw-border-gray-700/50 tw-shadow-2xl tw-p-8">
+              <div class="tw-flex tw-items-center tw-gap-4 tw-mb-6">
+                <div class="tw-w-16 tw-h-16 tw-bg-gradient-to-br tw-from-green-500 tw-via-green-600 tw-to-green-700 tw-rounded-xl tw-flex tw-items-center tw-justify-center tw-shadow-lg">
+                  <i class="bi bi-eye tw-text-2xl tw-text-white"></i>
+                </div>
+                <h4 class="tw-text-2xl font-gotham-bold tw-text-gray-900 dark:tw-text-white">Our Vision</h4>
+              </div>
+              <p class="tw-text-gray-600 dark:tw-text-gray-300 tw-leading-relaxed tw-text-lg font-avenir">
+                A world where renewable energy projects can be developed efficiently and responsibly, with AI-powered insights ensuring optimal site selection and minimal environmental impact.
+              </p>
+            </div>
+          </div>
+
+          <!-- Right Column: Company Story -->
+          <div class="reveal-up tw-space-y-8">
+            <div class="tw-group tw-relative tw-overflow-hidden tw-rounded-2xl tw-bg-[#f6f7fb] dark:tw-bg-[#080808] tw-backdrop-blur-xl tw-border tw-border-white/20 dark:tw-border-gray-700/50 tw-shadow-2xl tw-p-8">
+              <div class="tw-flex tw-items-center tw-gap-4 tw-mb-6">
+                <div class="tw-w-16 tw-h-16 tw-bg-gradient-to-br tw-from-purple-500 tw-via-purple-600 tw-to-purple-700 tw-rounded-xl tw-flex tw-items-center tw-justify-center tw-shadow-lg">
+                  <i class="bi bi-building tw-text-2xl tw-text-white"></i>
+                </div>
+                <h4 class="tw-text-2xl font-gotham-bold tw-text-gray-900 dark:tw-text-white">Our Story</h4>
+              </div>
+              <p class="tw-text-gray-600 dark:tw-text-gray-300 tw-leading-relaxed tw-text-lg tw-mb-6 font-avenir">
+                EPSA was born from the frustration of renewable energy developers who spent weeks and thousands of dollars on manual due diligence processes. Our team at CIR recognized that AI could automate what we had perfected over years of conducting thousands of manual DDRs.
+              </p>
+              <p class="tw-text-gray-600 dark:tw-text-gray-300 tw-leading-relaxed tw-text-lg font-avenir">
+                Today, EPSA combines cutting-edge AI technology with deep industry expertise to deliver comprehensive site analysis in minutes, not weeks. We're proud to be accelerating the renewable energy transition one project at a time.
+              </p>
+            </div>
+
+            <!-- Key Stats -->
+            <div class="tw-grid tw-grid-cols-2 tw-gap-6">
+              <div class="tw-text-center tw-p-6 tw-bg-gradient-to-br tw-from-blue-500/10 tw-to-blue-600/10 tw-rounded-xl tw-border tw-border-blue-200/20 dark:tw-border-blue-700/20">
+                <div class="tw-text-3xl tw-font-bold tw-text-blue-600 tw-mb-2">1000+</div>
+                <div class="tw-text-sm tw-text-gray-600 dark:tw-text-gray-300">Projects Analyzed</div>
+              </div>
+              <div class="tw-text-center tw-p-6 tw-bg-gradient-to-br tw-from-green-500/10 tw-to-green-600/10 tw-rounded-xl tw-border tw-border-green-200/20 dark:tw-border-green-700/20">
+                <div class="tw-text-3xl tw-font-bold tw-text-green-600 tw-mb-2">60s</div>
+                <div class="tw-text-sm tw-text-gray-600 dark:tw-text-gray-300">Average Analysis Time</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact Us Section -->
+    <section
+      id="contact"
+      class="tw-relative tw-flex tw-w-full tw-max-w-[100vw] tw-flex-col tw-place-content-center tw-place-items-center tw-overflow-hidden tw-py-24 tw-px-8"
+    >
+      <!-- Background decorative elements -->
+      <div class="tw-absolute tw-inset-0 tw-overflow-hidden">
+        <div class="tw-absolute tw-top-20 tw-right-10 tw-w-96 tw-h-96 tw-bg-[#2da9de]/10 tw-rounded-full tw-blur-3xl"></div>
+        <div class="tw-absolute tw-bottom-20 tw-left-10 tw-w-96 tw-h-96 tw-bg-[#2da9de]/10 tw-rounded-full tw-blur-3xl"></div>
+      </div>
+
+      <div
+        class="tw-relative tw-w-full max-lg:tw-max-w-full tw-place-content-center tw-items-center tw-flex tw-flex-col tw-max-w-[90%] tw-gap-16 tw-p-4"
+      >
+        <div class="tw-text-center tw-max-w-4xl">
+          <h3
+            class="reveal-up tw-text-7xl font-gotham-bold max-md:tw-text-5xl tw-text-center tw-leading-tight tw-bg-[#2da9de] tw-bg-clip-text tw-text-transparent tw-mb-6"
+          >
+            Contact Us
+          </h3>
+          <p class="reveal-up tw-text-xl tw-text-center tw-text-gray-600 dark:tw-text-gray-300 tw-leading-relaxed tw-max-w-2xl tw-mx-auto font-avenir">
+            Ready to revolutionize your renewable energy project development? Get in touch with our team to learn how EPSA can accelerate your success.
+          </p>
+        </div>
+
+        <!-- Contact Content Grid -->
+        <div class="tw-relative tw-w-full tw-max-w-7xl tw-grid tw-grid-cols-1 lg:tw-grid-cols-2 tw-gap-12 tw-items-start">
+          
+          <!-- Left Column: Contact Form -->
+          <div class="reveal-up tw-group tw-relative tw-overflow-hidden tw-rounded-2xl tw-bg-[#f6f7fb] dark:tw-bg-[#080808] tw-backdrop-blur-xl tw-border tw-border-white/20 dark:tw-border-gray-700/50 tw-shadow-2xl tw-p-8">
+            <h4 class="tw-text-2xl font-gotham-bold tw-mb-6 tw-text-gray-900 dark:tw-text-white">Send us a message</h4>
+            
+            <form class="tw-space-y-6">
+              <div class="tw-grid tw-grid-cols-1 md:tw-grid-cols-2 tw-gap-4">
+                <div>
+                  <label for="firstName" class="tw-block tw-text-sm tw-font-medium tw-text-gray-700 dark:tw-text-gray-300 tw-mb-2">First Name</label>
+                  <input
+                    type="text"
+                    id="firstName"
+                    name="firstName"
+                    required
+                    class="tw-w-full tw-px-4 tw-py-3 tw-border tw-border-gray-300 dark:tw-border-gray-600 tw-rounded-lg tw-bg-white dark:tw-bg-gray-800 tw-text-gray-900 dark:tw-text-white focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-blue-500 focus:tw-border-transparent font-avenir"
+                    placeholder="Enter your first name"
+                  />
+                </div>
+                <div>
+                  <label for="lastName" class="tw-block tw-text-sm tw-font-medium tw-text-gray-700 dark:tw-text-gray-300 tw-mb-2">Last Name</label>
+                  <input
+                    type="text"
+                    id="lastName"
+                    name="lastName"
+                    required
+                    class="tw-w-full tw-px-4 tw-py-3 tw-border tw-border-gray-300 dark:tw-border-gray-600 tw-rounded-lg tw-bg-white dark:tw-bg-gray-800 tw-text-gray-900 dark:tw-text-white focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-blue-500 focus:tw-border-transparent font-avenir"
+                    placeholder="Enter your last name"
+                  />
+                </div>
+              </div>
+              
+              <div>
+                <label for="email" class="tw-block tw-text-sm tw-font-medium tw-text-gray-700 dark:tw-text-gray-300 tw-mb-2">Email Address</label>
+                <input
+                  type="email"
+                  id="email"
+                  name="email"
+                  required
+                  class="tw-w-full tw-px-4 tw-py-3 tw-border tw-border-gray-300 dark:tw-border-gray-600 tw-rounded-lg tw-bg-white dark:tw-bg-gray-800 tw-text-gray-900 dark:tw-text-white focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-blue-500 focus:tw-border-transparent font-avenir"
+                  placeholder="Enter your email address"
+                />
+              </div>
+              
+              <div>
+                <label for="company" class="tw-block tw-text-sm tw-font-medium tw-text-gray-700 dark:tw-text-gray-300 tw-mb-2">Company</label>
+                <input
+                  type="text"
+                  id="company"
+                  name="company"
+                  class="tw-w-full tw-px-4 tw-py-3 tw-border tw-border-gray-300 dark:tw-border-gray-600 tw-rounded-lg tw-bg-white dark:tw-bg-gray-800 tw-text-gray-900 dark:tw-text-white focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-blue-500 focus:tw-border-transparent font-avenir"
+                  placeholder="Enter your company name"
+                />
+              </div>
+              
+              <div>
+                <label for="message" class="tw-block tw-text-sm tw-font-medium tw-text-gray-700 dark:tw-text-gray-300 tw-mb-2">Message</label>
+                <textarea
+                  id="message"
+                  name="message"
+                  required
+                  rows="4"
+                  class="tw-w-full tw-px-4 tw-py-3 tw-border tw-border-gray-300 dark:tw-border-gray-600 tw-rounded-lg tw-bg-white dark:tw-bg-gray-800 tw-text-gray-900 dark:tw-text-white focus:tw-outline-none focus:tw-ring-2 focus:tw-ring-blue-500 focus:tw-border-transparent tw-resize-none font-avenir"
+                  placeholder="Tell us about your project or how we can help..."
+                ></textarea>
+              </div>
+              
+              <button
+                type="submit"
+                class="tw-w-full  tw-bg-[#2da9de] tw-text-white tw-font-semibold tw-py-3 tw-px-6 tw-rounded-lg tw-shadow-lg hover:tw-shadow-xl tw-transition-all tw-duration-300 hover:tw-scale-105"
+              >
+                Send Message
+              </button>
+            </form>
+          </div>
+
+          <!-- Right Column: Contact Information -->
+          <div class="reveal-up tw-space-y-8">
+            <!-- Contact Info -->
+            <div class="tw-group tw-relative tw-overflow-hidden tw-rounded-2xl tw-bg-[#f6f7fb] dark:tw-bg-[#080808] tw-backdrop-blur-xl tw-border tw-border-white/20 dark:tw-border-gray-700/50 tw-shadow-2xl tw-p-8">
+              <h4 class="tw-text-2xl font-gotham-bold tw-mb-6 tw-text-gray-900 dark:tw-text-white">Get in touch</h4>
+              
+              <div class="tw-space-y-6">
+                <div class="tw-flex tw-items-center tw-gap-4">
+                  <div class="tw-w-12 tw-h-12 tw-bg-gradient-to-br tw-from-blue-500 tw-via-blue-600 tw-to-blue-700 tw-rounded-lg tw-flex tw-items-center tw-justify-center tw-shadow-lg">
+                    <i class="bi bi-envelope tw-text-xl tw-text-white"></i>
+                  </div>
+                  <div>
+                    <div class="tw-font-semibold tw-text-gray-900 dark:tw-text-white">Email</div>
+                    <div class="tw-text-gray-600 dark:tw-text-gray-300 font-avenir">support@epsa.app</div>
+                  </div>
+                </div>
+                
+                <div class="tw-flex tw-items-center tw-gap-4">
+                  <div class="tw-w-12 tw-h-12 tw-bg-gradient-to-br tw-from-green-500 tw-via-green-600 tw-to-green-700 tw-rounded-lg tw-flex tw-items-center tw-justify-center tw-shadow-lg">
+                    <i class="bi bi-telephone tw-text-xl tw-text-white"></i>
+                  </div>
+                  <div>
+                    <div class="tw-font-semibold tw-text-gray-900 dark:tw-text-white">Phone</div>
+                    <div class="tw-text-gray-600 dark:tw-text-gray-300 font-avenir">413-251-9649</div>
+                  </div>
+                </div>
+                
+                <div class="tw-flex tw-items-center tw-gap-4">
+                  <div class="tw-w-12 tw-h-12 tw-bg-gradient-to-br tw-from-purple-500 tw-via-purple-600 tw-to-purple-700 tw-rounded-lg tw-flex tw-items-center tw-justify-center tw-shadow-lg">
+                    <i class="bi bi-geo-alt tw-text-xl tw-text-white"></i>
+                  </div>
+                  <div>
+                    <div class="tw-font-semibold tw-text-gray-900 dark:tw-text-white">Address</div>
+                    <div class="tw-text-gray-600 dark:tw-text-gray-300 font-avenir">100 Bank St, Suite 525 <br/>Burlington VT 05401</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="tw-group tw-relative tw-overflow-hidden tw-rounded-2xl tw-bg-[#f6f7fb] dark:tw-bg-[#080808] tw-backdrop-blur-xl tw-border tw-border-white/20 dark:tw-border-gray-700/50 tw-shadow-2xl tw-p-8">
+              <h4 class="tw-text-2xl font-gotham-bold tw-mb-6 tw-text-gray-900 dark:tw-text-white">Quick Actions</h4>
+              
+              <div class="tw-space-y-4">
+                <a
+                href="https://calendly.com/svelan-cleantechir/30min" target="_blank"
+                  class="tw-flex tw-items-center tw-gap-3 tw-p-4 tw-bg-gradient-to-r tw-from-blue-500/10 tw-to-blue-600/10 tw-rounded-lg tw-border tw-border-blue-200/20 dark:tw-border-blue-700/20 hover:tw-bg-blue-500/20 tw-transition-all tw-duration-300"
+                >
+                  <i class="bi bi-play-circle tw-text-2xl tw-text-blue-600"></i>
+                  <div>
+                    <div class="tw-font-semibold tw-text-gray-900 dark:tw-text-white">Book a Demo</div>
+                    <div class="tw-text-sm tw-text-gray-600 dark:tw-text-gray-300 font-avenir">See EPSA in action</div>
+                  </div>
+                </a>
+                
+                <!-- <a
+                  href="#"
+                  class="tw-flex tw-items-center tw-gap-3 tw-p-4 tw-bg-gradient-to-r tw-from-green-500/10 tw-to-green-600/10 tw-rounded-lg tw-border tw-border-green-200/20 dark:tw-border-green-700/20 hover:tw-bg-green-500/20 tw-transition-all tw-duration-300"
+                >
+                  <i class="bi bi-file-earmark-text tw-text-2xl tw-text-green-600"></i>
+                  <div>
+                    <div class="tw-font-semibold tw-text-gray-900 dark:tw-text-white">Request a Sample Report</div>
+                    <div class="tw-text-sm tw-text-gray-600 dark:tw-text-gray-300 font-avenir">Get a Sample DDR Report</div>
+                  </div>
+                </a> -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- Pricing Section -->
+    <section
+      id="pricing"
+      class="tw-relative tw-flex tw-w-full tw-max-w-[100vw] tw-flex-col tw-place-content-center tw-place-items-center tw-overflow-hidden tw-py-24 tw-px-8"
+    >
+      <!-- Background decorative elements -->
+      <div class="tw-absolute tw-inset-0 tw-overflow-hidden">
+        <div class="tw-absolute tw-top-20 tw-left-10 tw-w-96 tw-h-96 tw-bg-[#2da9de]/10 tw-rounded-full tw-blur-3xl"></div>
+        <div class="tw-absolute tw-bottom-20 tw-right-10 tw-w-96 tw-h-96 tw-bg-[#2da9de]/10 tw-rounded-full tw-blur-3xl"></div>
+      </div>
+
+      <div
+        class="tw-relative tw-w-full max-lg:tw-max-w-full tw-place-content-center tw-items-center tw-flex tw-flex-col tw-max-w-[90%] tw-gap-16 tw-p-4"
+      >
+        <div class="tw-text-center tw-max-w-4xl">
+          <h3
+            class="reveal-up tw-text-7xl font-gotham-bold max-md:tw-text-5xl tw-text-center tw-leading-tight tw-bg-[#2da9de] tw-bg-clip-text tw-text-transparent tw-mb-6"
+          >
+            Pricing Plans
+          </h3>
+          <p class="reveal-up tw-text-xl tw-text-center tw-text-gray-600 dark:tw-text-gray-300 tw-leading-relaxed tw-max-w-3xl tw-mx-auto font-avenir">
+            Choose the perfect plan for your renewable energy project needs. All plans include our comprehensive AI-powered due diligence analysis.
+          </p>
+        </div>
+
+        <!-- Pricing Plans -->
+        <div class="tw-relative tw-w-full tw-max-w-7xl tw-grid tw-grid-cols-1 md:tw-grid-cols-4 tw-gap-6 tw-items-stretch tw-mx-auto">
+          
+          <!-- Basic Plan -->
+          <div class="reveal-up tw-group tw-relative tw-flex tw-flex-col tw-overflow-hidden tw-rounded-2xl tw-bg-[#f6f7fb] dark:tw-bg-[#0a0a0a] tw-backdrop-blur-xl tw-border tw-border-gray-200 dark:tw-border-gray-700/50 tw-shadow-lg hover:tw-shadow-xl tw-transition-all tw-duration-300 tw-p-6 md:tw-p-8">
+            <div class="tw-text-center tw-mb-6">
+              <h4 class="tw-text-2xl font-gotham-bold tw-text-gray-900 dark:tw-text-white tw-mb-3">Basic</h4>
+              <div class="tw-flex tw-items-baseline tw-justify-center tw-gap-2">
+                <span class="tw-text-4xl font-gotham-bold tw-text-[#2da9de]">Free</span>
+              </div>
+              <p class="tw-text-sm tw-text-gray-500 dark:tw-text-gray-400 tw-mt-2">Pay per report as you go</p>
+            </div>
+            
+            <div class="tw-flex-1 tw-space-y-3 tw-mb-6">
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-check-circle-fill tw-text-green-500 tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-700 dark:tw-text-gray-300 font-avenir">Access to EPSA Platform</span>
+              </div>
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-check-circle-fill tw-text-green-500 tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-700 dark:tw-text-gray-300 font-avenir">Access to LeadGen Tool</span>
+              </div>
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-check-circle-fill tw-text-green-500 tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-700 dark:tw-text-gray-300 font-avenir">Access to Constraints Map Tool</span>
+              </div>
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-check-circle-fill tw-text-green-500 tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-700 dark:tw-text-gray-300 font-avenir">Access to Map Data</span>
+              </div>
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-check-circle-fill tw-text-[#2da9de] tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-700 dark:tw-text-gray-300 font-avenir">DDR Reports: <span class="tw-font-semibold">$999/report</span></span>
+              </div>
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-dash-circle tw-text-gray-400 tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-500 dark:tw-text-gray-500 font-avenir">No report credits included</span>
+              </div>
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-dash-circle tw-text-gray-400 tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-500 dark:tw-text-gray-500 font-avenir">Standard support</span>
+              </div>
+            </div>
+            
+            <a href="https://epsa.app/map" class="tw-block tw-w-full tw-mt-auto tw-bg-gray-200 dark:tw-bg-gray-700 hover:tw-bg-gray-300 dark:hover:tw-bg-gray-600 tw-text-gray-800 dark:tw-text-white tw-font-semibold tw-py-3 tw-px-6 tw-rounded-xl tw-transition-colors tw-duration-200 tw-text-center">
+              Get Started
+            </a>
+          </div>
+
+          <!-- Pro Plan -->
+          <div class="reveal-up tw-group tw-relative tw-flex tw-flex-col tw-overflow-hidden tw-rounded-2xl tw-bg-[#f6f7fb] dark:tw-bg-[#0a0a0a] tw-backdrop-blur-xl tw-border tw-border-gray-200 dark:tw-border-gray-700/50 tw-shadow-lg hover:tw-shadow-xl tw-transition-all tw-duration-300 tw-p-6 md:tw-p-8">
+            <div class="tw-text-center tw-mb-6">
+              <h4 class="tw-text-2xl font-gotham-bold tw-text-gray-900 dark:tw-text-white tw-mb-3">Pro</h4>
+              <div class="tw-flex tw-items-baseline tw-justify-center tw-gap-2">
+                <span class="tw-text-4xl font-gotham-bold tw-text-[#2da9de]">$4,999</span>
+                <span class="tw-text-gray-500 dark:tw-text-gray-400">/year</span>
+              </div>
+              <p class="tw-text-sm tw-text-gray-500 dark:tw-text-gray-400 tw-mt-2">180 reports credits included</p>
+            </div>
+            
+            <div class="tw-flex-1 tw-space-y-3 tw-mb-6">
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-check-circle-fill tw-text-green-500 tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-700 dark:tw-text-gray-300 font-avenir">Everything in Basic</span>
+              </div>
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-check-circle-fill tw-text-green-500 tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-700 dark:tw-text-gray-300 font-avenir"><span class="tw-font-semibold">180 Report Credits</span> per year</span>
+              </div>
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-check-circle-fill tw-text-green-500 tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-700 dark:tw-text-gray-300 font-avenir">Custom Company Logo in Report</span>
+              </div>
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-check-circle-fill tw-text-green-500 tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-700 dark:tw-text-gray-300 font-avenir">Priority Support</span>
+              </div>
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-check-circle-fill tw-text-green-500 tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-700 dark:tw-text-gray-300 font-avenir">Due Diligence Reports</span>
+              </div>
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-dash-circle tw-text-gray-400 tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-500 dark:tw-text-gray-500 font-avenir">Multiple Users</span>
+              </div>
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-dash-circle tw-text-gray-400 tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-500 dark:tw-text-gray-500 font-avenir">Early Access to New Features</span>
+              </div>
+            </div>
+            
+            <a href="https://epsa.app/map" class="tw-block tw-w-full tw-mt-auto tw-bg-[#2da9de] hover:tw-bg-[#2599c9] tw-text-white tw-font-semibold tw-py-3 tw-px-6 tw-rounded-xl tw-transition-colors tw-duration-200 tw-text-center">
+              Start Free Trial
+            </a>
+          </div>
+
+          <!-- Premium Plan (Highlighted) -->
+          <div class="reveal-up tw-group tw-relative tw-flex tw-flex-col tw-overflow-hidden tw-rounded-2xl tw-bg-gradient-to-br tw-from-[#1a2744] tw-to-[#0d1829] tw-backdrop-blur-xl tw-border-2 tw-border-[#2da9de]/50 tw-shadow-2xl tw-shadow-[#2da9de]/20 hover:tw-shadow-[#2da9de]/30 tw-transition-all tw-duration-300 tw-p-6 md:tw-p-8 md:tw-scale-105 tw-z-10">
+            <!-- Recommended Badge -->
+            <div class="tw-absolute tw-top-0 tw-right-0 tw-bg-[#2da9de] tw-text-white tw-text-xs tw-font-bold tw-px-4 tw-py-1.5 tw-rounded-bl-xl tw-rounded-tr-2xl">
+              RECOMMENDED
+            </div>
+            <div class="tw-text-center tw-mb-6 tw-mt-2">
+              <h4 class="tw-text-2xl font-gotham-bold tw-text-white tw-mb-3">Premium</h4>
+              <div class="tw-flex tw-items-baseline tw-justify-center tw-gap-2">
+                <span class="tw-text-4xl font-gotham-bold tw-text-[#2da9de]">$9,999</span>
+                <span class="tw-text-gray-400">/year</span>
+              </div>
+              <p class="tw-text-sm tw-text-gray-400 tw-mt-2">360 reports credits included</p>
+            </div>
+            
+            <div class="tw-flex-1 tw-space-y-3 tw-mb-6">
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-check-circle-fill tw-text-green-500 tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-200 font-avenir">Everything in Basic</span>
+              </div>
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-check-circle-fill tw-text-green-500 tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-200 font-avenir"><span class="tw-font-semibold">360 Report Credits</span> per year</span>
+              </div>
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-check-circle-fill tw-text-green-500 tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-200 font-avenir">Custom Company Logo in Report</span>
+              </div>
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-check-circle-fill tw-text-green-500 tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-200 font-avenir">Priority Support</span>
+              </div>
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-check-circle-fill tw-text-green-500 tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-200 font-avenir">Due Diligence Reports</span>
+              </div>
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-dash-circle tw-text-gray-500 tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-500 font-avenir">Multiple Users</span>
+              </div>
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-dash-circle tw-text-gray-500 tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-500 font-avenir">Early Access to New Features</span>
+              </div>
+            </div>
+            
+            <a href="https://epsa.app/map" class="tw-block tw-w-full tw-mt-auto tw-bg-[#2da9de] hover:tw-bg-[#2599c9] tw-text-white tw-font-semibold tw-py-3 tw-px-6 tw-rounded-xl tw-transition-colors tw-duration-200 tw-shadow-lg hover:tw-shadow-xl tw-text-center">
+              Start Free Trial
+            </a>
+          </div>
+
+          <!-- Enterprise Plan -->
+          <div class="reveal-up tw-group tw-relative tw-flex tw-flex-col tw-overflow-hidden tw-rounded-2xl tw-bg-[#f6f7fb] dark:tw-bg-[#0a0a0a] tw-backdrop-blur-xl tw-border tw-border-gray-200 dark:tw-border-gray-700/50 tw-shadow-lg hover:tw-shadow-xl tw-transition-all tw-duration-300 tw-p-6 md:tw-p-8">
+            <div class="tw-text-center tw-mb-6">
+              <h4 class="tw-text-2xl font-gotham-bold tw-text-gray-900 dark:tw-text-white tw-mb-3">Enterprise</h4>
+              <div class="tw-flex tw-items-baseline tw-justify-center tw-gap-2">
+                <span class="tw-text-4xl font-gotham-bold tw-text-[#2da9de]">Custom</span>
+              </div>
+              <p class="tw-text-sm tw-text-gray-500 dark:tw-text-gray-400 tw-mt-2">For teams & organizations</p>
+            </div>
+            
+            <div class="tw-flex-1 tw-space-y-3 tw-mb-6">
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-check-circle-fill tw-text-green-500 tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-700 dark:tw-text-gray-300 font-avenir">Everything in Premium</span>
+              </div>
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-check-circle-fill tw-text-green-500 tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-700 dark:tw-text-gray-300 font-avenir"><span class="tw-font-semibold">500+</span>  Reports/year</span>
+              </div>
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-check-circle-fill tw-text-green-500 tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-700 dark:tw-text-gray-300 font-avenir">Dedicated Relationship Manager</span>
+              </div>
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-check-circle-fill tw-text-green-500 tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-700 dark:tw-text-gray-300 font-avenir">Multiple Users & Teams</span>
+              </div>
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-check-circle-fill tw-text-green-500 tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-700 dark:tw-text-gray-300 font-avenir">Early Access to New Features</span>
+              </div>
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-check-circle-fill tw-text-green-500 tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-700 dark:tw-text-gray-300 font-avenir">24/7 Priority Support</span>
+              </div>
+              <div class="tw-flex tw-items-start tw-gap-3">
+                <i class="bi bi-check-circle-fill tw-text-green-500 tw-text-base tw-mt-0.5 tw-flex-shrink-0"></i>
+                <span class="tw-text-sm tw-text-gray-700 dark:tw-text-gray-300 font-avenir">Custom Integrations</span>
+              </div>
+            </div>
+            
+            <a href="#contact" class="tw-block tw-w-full tw-mt-auto tw-bg-[#2da9de] hover:tw-bg-[#2599c9] tw-text-white tw-font-semibold tw-py-3 tw-px-6 tw-rounded-xl tw-transition-colors tw-duration-200 tw-text-center contact-scroll-btn">
+              Contact Us
+            </a>
+          </div>
+        </div>
+
+        <!-- Additional Info -->
+        <div class="tw-text-center tw-max-w-4xl tw-mt-12">
+          <p class="tw-text-gray-600 dark:tw-text-gray-300 tw-text-lg font-avenir">
+            All plans include a 10-day free trial. No credit card required to start.
+          </p>
+          <div class="tw-flex tw-justify-center tw-gap-8 tw-mt-6">
+            <div class="tw-flex tw-items-center tw-gap-2">
+              <i class="bi bi-shield-check tw-text-green-500"></i>
+              <span class="tw-text-gray-600 dark:tw-text-gray-300 font-avenir">Secure & Trusted</span>
+            </div>
+            <div class="tw-flex tw-items-center tw-gap-2">
+              <i class="bi bi-clock-history tw-text-blue-500"></i>
+              <span class="tw-text-gray-600 dark:tw-text-gray-300 font-avenir">Reliable Performance</span>
+            </div>
+            <div class="tw-flex tw-items-center tw-gap-2">
+              <i class="bi bi-headset tw-text-purple-500"></i>
+              <span class="tw-text-gray-600 dark:tw-text-gray-300 font-avenir">24/7 Support</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+ 
+
+    <section
+      class="tw-relative tw-flex tw-w-full tw-flex-col tw-place-content-center tw-place-items-center tw-gap-[10%] tw-p-[5%] tw-px-[10%]"
+    >
+      <h3 class="tw-text-4xl font-gotham-bold max-md:tw-text-2xl">Frequently Asked Questions</h3>
+      <div
+        class="tw-mt-5 tw-flex tw-min-h-[300px] tw-w-full tw-max-w-[850px] tw-flex-col tw-gap-4"
+      >
+        <div class="faq tw-w-full">
+          <h4
+            class="faq-accordion tw-flex tw-w-full tw-select-none tw-text-xl max-md:tw-text-lg"
+          >
+            <span>What is EPSA?</span>
+            <i
+              class="bi bi-plus tw-text-xl tw-origin-center tw-duration-300 tw-transition-transform tw-ml-auto tw-font-semibold"
+            ></i>
+          </h4>
+          <div class="content max-lg:tw-text-sm font-avenir">
+            EPSA (Energy Project Siting Assistant) is an AI-powered platform that automates due diligence reports for renewable energy projects. It analyzes site feasibility, environmental constraints, infrastructure access, and regulatory compliance to generate comprehensive DDR reports in minutes.
+          </div>
+        </div>
+        <hr />
+        <div class="faq tw-w-full">
+          <h4
+            class="faq-accordion tw-flex tw-w-full tw-select-none tw-text-xl max-md:tw-text-lg"
+          >
+            <span>What types of renewable energy projects does EPSA support?</span>
+            <i
+              class="bi bi-plus tw-text-xl tw-origin-center tw-duration-300 tw-transition-transform tw-ml-auto tw-font-semibold"
+            ></i>
+          </h4>
+          <div class="content max-lg:tw-text-sm font-avenir">
+            EPSA supports all major renewable energy project types including solar farms, wind farms, battery storage facilities, geothermal projects, and hybrid energy systems. The platform analyzes site suitability, environmental constraints, and infrastructure access for any renewable energy development.
+          </div>
+        </div>
+        <hr />
+        <div class="faq tw-w-full">
+          <h4
+            class="faq-accordion tw-flex tw-w-full tw-select-none tw-text-xl max-md:tw-text-lg"
+          >
+            <span>How accurate are EPSA's environmental constraint analyses?</span>
+            <i
+              class="bi bi-plus tw-text-xl tw-origin-center tw-duration-300 tw-transition-transform tw-ml-auto tw-font-semibold"
+            ></i>
+          </h4>
+          <div class="content max-lg:tw-text-sm font-avenir">
+            EPSA's environmental analyses are highly accurate, leveraging real-time GIS data from federal and state agencies including FEMA flood maps, USFWS endangered species data, EPA wetlands information, and local zoning regulations. The platform is engineered by CIR's DDR team with thousands of validated manual reports.
+          </div>
+        </div>
+        <hr />
+
+        <div class="faq tw-w-full">
+          <h4
+            class="faq-accordion tw-flex tw-w-full tw-select-none tw-text-xl max-md:tw-text-lg"
+          >
+            <span>How long does it take to generate a DDR report?</span>
+            <i
+              class="bi bi-plus tw-text-xl tw-origin-center tw-duration-300 tw-transition-transform tw-ml-auto tw-font-semibold"
+            ></i>
+          </h4>
+          <div class="content max-lg:tw-text-sm font-avenir">
+            EPSA generates comprehensive DDR reports in minutes, not weeks. Simply enter the site coordinates or address, and the platform automatically analyzes environmental constraints, infrastructure access, regulatory requirements, and generates a professional report ready for investors and stakeholders.
+          </div>
+        </div>
+        <hr />
+        <div class="faq tw-w-full">
+          <h4
+            class="faq-accordion tw-flex tw-w-full tw-select-none tw-text-xl max-md:tw-text-lg"
+          >
+            <span>What data sources does EPSA use for infrastructure analysis?</span>
+            <i
+              class="bi bi-plus tw-text-xl tw-origin-center tw-duration-300 tw-transition-transform tw-ml-auto tw-font-semibold"
+            ></i>
+          </h4>
+          <div class="content max-lg:tw-text-sm font-avenir">
+            EPSA integrates with multiple data sources including EIA transmission line data, utility interconnection databases, FERC filings, state energy office records, and real-time GIS infrastructure mapping. This provides comprehensive analysis of transmission capacity, interconnection points, and access routes.
+          </div>
+        </div>
+        <hr />
+        <div class="faq tw-w-full">
+          <h4
+            class="faq-accordion tw-flex tw-w-full tw-select-none tw-text-xl max-md:tw-text-lg"
+          >
+            <span>Can EPSA help with community sentiment analysis?</span>
+            <i
+              class="bi bi-plus tw-text-xl tw-origin-center tw-duration-300 tw-transition-transform tw-ml-auto tw-font-semibold"
+            ></i>
+          </h4>
+          <div class="content max-lg:tw-text-sm font-avenir">
+            Yes, EPSA's AI-powered sentiment analysis evaluates local community support by analyzing public records, social media sentiment, local news coverage, and political climate. This helps developers understand potential opposition and plan community engagement strategies.
+          </div>
+        </div>
+        <hr />
+        <div class="faq tw-w-full">
+          <h4
+            class="faq-accordion tw-flex tw-w-full tw-select-none tw-text-xl max-md:tw-text-lg"
+          >
+            <span>Is EPSA suitable for international renewable energy projects?</span>
+            <i
+              class="bi bi-plus tw-text-xl tw-origin-center tw-duration-300 tw-transition-transform tw-ml-auto tw-font-semibold"
+            ></i>
+          </h4>
+          <div class="content max-lg:tw-text-sm font-avenir">
+            Currently, EPSA is optimized for US renewable energy projects with comprehensive coverage of federal, state, and local regulations. International expansion is planned for future releases, starting with Canada and Mexico markets.
+          </div>
+        </div>
+        <hr />
+      </div>
+      <div
+        class="purple-bg-grad max-md:tw-hidden reveal-up tw-absolute tw-bottom-14 tw-right-[20%] tw-h-[150px] tw-w-[150px] tw-rounded-full"
+      ></div>
+    </section>
+
+
+
+
+
+    <footer
+      class="tw-mt-auto tw-flex tw-flex-col tw-w-full tw-gap-4 tw-text-sm tw-pt-[5%] tw-pb-10 tw-px-[10%] tw-text-black dark:tw-text-white max-md:tw-flex-col"
+    >
+      <div
+        class="tw-flex max-md:tw-flex-col max-md:tw-gap-6 tw-gap-3 tw-w-full tw-place-content-around"
+      >
+        <div
+          class="tw-flex tw-h-full tw-w-[250px] tw-flex-col tw-place-items-center tw-gap-6 max-md:tw-w-full"
+        >
+          <a
+            href="#"
+            class="tw-w-full tw-place-items-center tw-flex tw-flex-col tw-gap-6"
+          >
+            <img
+              src="./assets/logo/EPSA-logo-black.png"
+              alt="logo"
+              srcset=""
+              class="tw-max-w-[120px] dark:tw-hidden"
+            />
+            <img
+              src="./assets/logo/EPSA-logo-white.png"
+              alt="logo"
+              srcset=""
+              class="tw-max-w-[120px] tw-hidden dark:tw-block"
+            />  
+          </a>
+          
+
+          <!-- <div class="tw-mt-3 tw-text-lg tw-font-semibold">Follow us</div> -->
+          <div class="tw-flex tw-gap-4 tw-text-lg">
+            <a href="https://www.linkedin.com/company/cleantech-industry-resources" target="_blank" aria-label="Linkedin">
+              <i class="bi bi-linkedin"></i>
+            </a>
+            <a href="https://x.com/CleantechIR" target="_blank" aria-label="X">
+              <i class="bi bi-twitter"></i>
+            </a>            <a href="https://www.instagram.com/cleantechir/" target="_blank" aria-label="Instagram">
+              <i class="bi bi-instagram"></i>
+            </a>
+            </a>            <a href="https://www.facebook.com/profile.php?id=61552598313156" target="_blank" aria-label="Facebook">
+              <i class="bi bi-facebook"></i>
+            </a>
+          </div>
+                                         <!-- Powered by CIR Section -->
+                     <div class="tw-flex tw-flex-col tw-items-start tw-gap-2 tw-mt-4">
+                       <a href="https://cleantechindustryresources.com/" target="_blank" class="tw-flex tw-flex-col tw-items-start tw-gap-2">
+                       <div class="tw-text-xs  tw-font-medium">Powered by</div>
+                      <img
+                        src="./assets/logo/flogo-transparent.png"
+                        alt="CIR Logo"
+                        class="tw-max-w-[120px] tw-h-auto tw-opacity-80 hover:tw-opacity-100 tw-transition-opacity tw-duration-300 tw-invert tw-brightness-100 dark:tw-invert-0 dark:tw-brightness-100"
+                      />
+                    </a>
+                    </div>
+        </div>
+        
+
+        <div
+          class="tw-flex max-md:tw-flex-col tw-flex-wrap tw-gap-6 tw-h-full tw-w-full tw-justify-around"
+        >
+          <div class="tw-flex tw-h-full tw-w-[200px] tw-flex-col tw-gap-4">
+            <h2 class="tw-text-xl">Resources</h2>
+            <div class="tw-flex tw-flex-col tw-gap-3">
+              <a href="https://epsa.app/map" class="footer-link">Try EPSA</a>
+              <a href="#" class="footer-link" onclick="openVideo(); return false;">Demo Video</a>
+            </div>
+          </div>
+
+          <div class="tw-flex tw-h-full tw-w-[200px] tw-flex-col tw-gap-4">
+            <h2 class="tw-text-xl">Company</h2>
+            <div class="tw-flex tw-flex-col tw-gap-3">
+              <a href="https://cleantechindustryresources.com" class="footer-link">About CIR</a>
+              <a href="#contact" class="footer-link">Contact Us</a>
+            </div>
+          </div>
+
+          <div class="tw-flex tw-h-full tw-w-[200px] tw-flex-col tw-gap-4">
+            <h2 class="tw-text-xl">Legal</h2>
+            <div class="tw-flex tw-flex-col tw-gap-3">
+              <a href="/terms-and-conditions" class="footer-link">Terms of service</a>
+              <a href="/privacy-policy" class="footer-link">Privacy Policy</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <hr class="tw-mt-8" />
+      <div
+        class="tw-mt-2 tw-flex tw-gap-2 tw-flex-col tw-text-gray-700 dark:tw-text-gray-300 tw-place-items-center tw-text-[12px] tw-w-full tw-text-center tw-place-content-around"
+      >
+      <a href="http://cleantechindustryresources.com/" target="_blank" class="tw-text-gray-700 dark:tw-text-gray-300">
+        <span>Copyright &#169; 2025 CIR All Rights Reserved.</span>
+      </a>
+      </div>
+    </footer>
+
+    <!-- Beta Phase Modal -->
+    <div id="beta-modal" class="tw-fixed tw-inset-0 tw-bg-black tw-bg-opacity-50 tw-flex tw-items-center tw-justify-center tw-z-50 tw-hidden">
+      <div class="tw-bg-white dark:tw-bg-gray-800 tw-rounded-2xl tw-p-8 tw-max-w-md tw-w-full tw-mx-4 tw-relative tw-transform tw-transition-all tw-duration-300 tw-scale-95">
+        <!-- Close Button -->
+        <button id="close-modal" class="tw-absolute tw-top-4 tw-right-4 tw-text-gray-400 hover:tw-text-gray-600 dark:hover:tw-text-gray-300 tw-text-2xl tw-font-bold tw-transition-colors">
+          ×
+        </button>
+        
+        <!-- Modal Content -->
+        <div class="tw-text-center">
+          <div class="tw-w-16 tw-h-16 tw-bg-[#2da9de] tw-rounded-full tw-flex tw-items-center tw-justify-center tw-mx-auto tw-mb-6">
+            <i class="bi bi-rocket tw-text-white tw-text-2xl"></i>
+          </div>
+          
+          <h3 class="tw-text-2xl font-gotham-bold tw-text-gray-900 dark:tw-text-white tw-mb-4">
+            🚀 We're in Beta!
+          </h3>
+          
+          <p class="tw-text-gray-600 dark:tw-text-gray-300 tw-mb-6 font-avenir">
+            EPSA is currently in beta phase. To get early access to our platform, please book a demo or contact our team.
+          </p>
+          
+                      <div class="tw-space-y-4">
+              <a href="#contact" id="contact-us-btn" class="tw-block tw-w-full tw-bg-[#2da9de] hover:tw-bg-[#2da9de] tw-text-white tw-font-semibold tw-py-3 tw-px-6 tw-rounded-xl tw-transition-all tw-duration-300 tw-transform hover:tw-scale-105 tw-text-center">
+                Contact Us
+              </a>
+            </div>
+        </div>
+      </div>
+    </div>
+  </body>
+
+  <script
+    src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.0/gsap.min.js"
+    integrity="sha512-B1lby8cGcAUU3GR+Fd809/ZxgHbfwJMp0jLTVfHiArTuUt++VqSlJpaJvhNtRf3NERaxDNmmxkdx2o+aHd4bvw=="
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  ></script>
+  <script
+    src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.0/ScrollTrigger.min.js"
+    integrity="sha512-AY2+JxnBETJ0wcXnLPCcZJIJx0eimyhz3OJ55k2Jx4RtYC+XdIi2VtJQ+tP3BaTst4otlGG1TtPJ9fKrAUnRdQ=="
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  ></script>
+
+  <script
+    src="https://cdnjs.cloudflare.com/ajax/libs/typed.js/2.0.10/typed.min.js"
+    integrity="sha512-hIlMpy2enepx9maXZF1gn0hsvPLerXoLHdb095CmRY5HG3bZfN7XPBZ14g+TUDH1aGgfLyPHmY9/zuU53smuMw=="
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  ></script>
+
+  <script src="./scripts/components.js"></script>
+  <script src="./index.js"></script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+      // Floating CTA - Show after scrolling past hero section
+      const floatingCta = document.getElementById('floating-cta');
+      const heroSection = document.getElementById('hero-section');
+      
+      if (floatingCta && heroSection) {
+        window.addEventListener('scroll', function() {
+          const heroBottom = heroSection.offsetTop + heroSection.offsetHeight;
+          if (window.scrollY > heroBottom - 200) {
+            floatingCta.classList.add('show');
+          } else {
+            floatingCta.classList.remove('show');
+          }
+        });
+      }
+
+      // Smooth scroll for Contact Us buttons
+      const contactScrollBtns = document.querySelectorAll('.contact-scroll-btn');
+      contactScrollBtns.forEach(btn => {
+        btn.addEventListener('click', function(e) {
+          e.preventDefault();
+          const contactSection = document.querySelector('#contact');
+          if (contactSection) {
+            contactSection.scrollIntoView({ behavior: 'smooth' });
+          }
+        });
+      });
+
+      // Beta Modal Functionality (for any remaining modal triggers)
+      const modal = document.getElementById('beta-modal');
+      const closeModal = document.getElementById('close-modal');
+
+      function openModal() {
+        if (!modal) return;
+        modal.classList.remove('tw-hidden');
+        modal.querySelector('div').classList.remove('tw-scale-95');
+        modal.querySelector('div').classList.add('tw-scale-100');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeModalFunc() {
+        if (!modal) return;
+        modal.querySelector('div').classList.remove('tw-scale-100');
+        modal.querySelector('div').classList.add('tw-scale-95');
+        setTimeout(() => {
+          modal.classList.add('tw-hidden');
+          document.body.style.overflow = 'auto';
+        }, 200);
+      }
+
+      if (closeModal) {
+        closeModal.addEventListener('click', closeModalFunc);
+      }
+      
+      // Close modal when clicking outside
+      if (modal) {
+        modal.addEventListener('click', function(e) {
+          if (e.target === modal) {
+            closeModalFunc();
+          }
+        });
+      }
+
+      // Close modal with Escape key
+      document.addEventListener('keydown', function(e) {
+        if (modal && e.key === 'Escape' && !modal.classList.contains('tw-hidden')) {
+          closeModalFunc();
+        }
+      });
+
+      // Handle Contact Us button in modal
+      const contactUsBtn = document.getElementById('contact-us-btn');
+      if (contactUsBtn) {
+        contactUsBtn.addEventListener('click', function(e) {
+          closeModalFunc();
+          setTimeout(() => {
+            const contactSection = document.querySelector('#contact');
+            if (contactSection) {
+              contactSection.scrollIntoView({ behavior: 'smooth' });
+            }
+          }, 300);
+        });
+      }
+    });
+  </script>
+
+  <!-- By Paul: https://github.com/PaulleDemon -->
+</html>

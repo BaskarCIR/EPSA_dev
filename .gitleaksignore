@@ -1,0 +1,26 @@
+# Reviewed gitleaks false positives (test fixtures and doc examples).
+# Format: <commit>:<file>:<rule>:<line>, as printed in gitleaks' Fingerprint field.
+# Never add a real secret here. A real secret gets rotated first; only then may
+# its historical fingerprint be added, with the rotation date in a comment.
+f90a85abe6779ad6fb0340a408ff6946fff0ae8a:backend/tests/unit/services/test_pv_layout_design.py:generic-api-key:38
+6057362163aa32514b7242ae27440b561db866a3:frontend/src/test/pvLayoutDefaultComponents.test.ts:generic-api-key:20
+6057362163aa32514b7242ae27440b561db866a3:frontend/src/test/pvLayoutDefaultComponents.test.ts:generic-api-key:31
+0c43184518b9cb58a915d5c5d85735acf7f0bad1:frontend/src/test/pvLayoutTemplateDisplayName.test.ts:generic-api-key:8
+0c43184518b9cb58a915d5c5d85735acf7f0bad1:frontend/src/test/pvLayoutTemplateDisplayName.test.ts:generic-api-key:25
+6c22f5891277bc6556c9641250a9816292ac40af:backend/USER_APPROVAL_EMAIL_FEATURE.md:curl-auth-header:176
+
+# PostHog personal API key (phx_), hardcoded in the Monday sync script before it moved to env.
+# Not rotated, accepted by the key owner 2026-11-26. It can read PostHog data through the
+# API, so revoke it in PostHog if the repo's access list ever widens.
+bdf6e436a6897d2bd1f27bac4acab6539b784926:backend/scripts/epsa_monday_sync.py:generic-api-key:51
+ec3d0f2e94a7f206f1b49562cb44279a596583c9:backend/scripts/epsa_monday_sync.py:generic-api-key:51
+
+# NREL PVWatts API key, hardcoded before it moved to settings.NREL_API_KEY.
+# Rotated 2026-11-26; the old key no longer works.
+6c22f5891277bc6556c9641250a9816292ac40af:backend/app/api/v1/endpoints/geoprocessing.py:generic-api-key:1359
+6c22f5891277bc6556c9641250a9816292ac40af:backend/app/api/v1/endpoints/geoprocessing.py:generic-api-key:3678
+
+# Production Redis password, hardcoded in the local docker-compose.yaml healthcheck
+# (found by the redis-password-literal rule). Rotated 2026-11-30 on production; the
+# old value no longer works. The file now reads REDIS_PASSWORD from .env (#206).
+a12dadf8a2bb3307f22d8cd9a9b904d5d6a1f9d6:docker-compose.yaml:redis-password-literal:18

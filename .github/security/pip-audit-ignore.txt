@@ -1,0 +1,4 @@
+# Reviewed pip-audit exceptions: one vulnerability ID per line, then the reason,
+# the reviewer and an expiry date. Example:
+# GHSA-xxxx-xxxx-xxxx  not reachable: we never parse untrusted X; reviewed by <name>; expires 2027-01-31
+# Expired entries must be removed or re-reviewed (docs/sop/security.md).

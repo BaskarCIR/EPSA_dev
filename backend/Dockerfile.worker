@@ -1,0 +1,35 @@
+# Report and export workers. Build with --target export or --target report;
+# without a target you get the report worker (last stage).
+
+# The first two layers match backend/Dockerfile so all images share them.
+FROM python:3.11-slim AS base
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends libexpat1 && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+
+# Export worker: no browser.
+FROM base AS export
+COPY . .
+CMD ["python", "-m", "app.workers.export_worker"]
+
+
+# Report worker: Chromium for map screenshots (app/services/screenshot_capture_service.py).
+# The Playwright version is pinned in requirements.txt. Its bundled Node driver
+# needs libatomic1 (which gcc used to pull in), before --with-deps can run.
+# --only-shell: launch(headless=True) runs chromium-headless-shell, never the
+# full browser (only the headed SCREENSHOT_DEBUG_UI mode would, and that needs
+# a display the container doesn't have).
+FROM base AS report
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends libatomic1 && \
+    python -m playwright install --with-deps --only-shell chromium && \
+    rm -rf /var/lib/apt/lists/*
+COPY . .
+CMD ["python", "-m", "app.workers.report_generator"]

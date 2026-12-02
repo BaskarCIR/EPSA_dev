@@ -1,0 +1,641 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --font-family: "Avenir Next LT Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+  --radius: 0.625rem;
+  --background: #FFFFFF;
+  --foreground: #202020;
+  --card: #FFFFFF;
+  --card-foreground: #202020;
+  --popover: #FFFFFF;
+  --popover-foreground: #202020;
+  --primary: #2DA9DE;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F2F2F2;
+  --secondary-foreground: #202020;
+  --muted: #F2F2F2;
+  --muted-foreground: #707070;
+  --accent: #F2F2F2;
+  --accent-foreground: #202020;
+  --destructive: #FF4D4D;
+  --border: #E6E6E6;
+  --input: #E6E6E6;
+  --ring: #2DA9DE;
+  --chart-1: var(--yellow-500);
+  --chart-2: var(--blue-500);
+  --chart-3: var(--green-500);
+  --chart-4: var(--purple-500);
+  --chart-5: #E1F1FB;
+  --sidebar: #f8f8f8;
+  --sidebar-foreground: #202020;
+  --sidebar-primary: #2DA9DE;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #e8e8e8;
+  --sidebar-accent-foreground: #202020;
+  --sidebar-border: #E6E6E6;
+  --sidebar-ring: #2DA9DE;
+  --attribution-text: #202020;
+  --yellow-500: #F59E0B;
+  --blue-500: #3B82F6;
+  --green-500: #10B981;
+  --purple-500: #8B5CF6;
+}
+
+.dark {
+  --background: #202020;
+  --foreground: #FFFFFF;
+  --card: #323232;
+  --card-foreground: #FFFFFF;
+  --popover: #323232;
+  --popover-foreground: #FFFFFF;
+  --primary: #2DA9DE;
+  --primary-foreground: #FFFFFF;
+  --secondary: #404040;
+  --secondary-foreground: #FFFFFF;
+  --muted: #404040;
+  --muted-foreground: #A0A0A0;
+  --accent: #404040;
+  --accent-foreground: #FFFFFF;
+  --destructive: #FF4D4D;
+  --border: #505050;
+  --input: rgba(255, 255, 255, 0.15);
+  --ring: #2DA9DE;
+  --chart-1: var(--yellow-500);
+  --chart-2: var(--blue-500);
+  --chart-3: var(--green-500);
+  --chart-4: var(--purple-500);
+  --chart-5: #A0A0A0;
+  --sidebar: #100f0d;
+  --sidebar-foreground: #FFFFFF;
+  --sidebar-primary: #2DA9DE;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #1c1a19;
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: #505050;
+  --sidebar-ring: #2DA9DE;
+  --yellow-500: #F59E0B;
+  --blue-500: #3B82F6;
+  --green-500: #10B981;
+  --purple-500: #8B5CF6;
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    font-family: var(--font-family);
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-family);
+  }
+  .mapboxgl-ctrl-attrib,
+  .mapboxgl-ctrl-attrib a {
+    color: var(--attribution-text) !important;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+  }
+}
+
+/* Custom Scrollbar Styles */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--secondary);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--muted-foreground);
+  border-radius: 4px;
+  transition: background-color 0.2s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--primary);
+}
+
+/* Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted-foreground) var(--secondary);
+}
+
+@font-face {
+  font-family: "Avenir Next LT Pro";
+  src: url("/fonts/avenir-next-lt-pro/AvenirNextLTPro-Regular.woff") format("woff");
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Avenir Next LT Pro";
+  src: url("/fonts/avenir-next-lt-pro/AvenirNextLTPro-Italic.ttf") format("truetype");
+  font-weight: normal;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Avenir Next LT Pro";
+  src: url("/fonts/avenir-next-lt-pro/AvenirNextLTPro-Demi.woff") format("woff");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Avenir Next LT Pro";
+  src: url("/fonts/avenir-next-lt-pro/AvenirNextLTPro-Bold.woff") format("woff");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Mapbox Popup Styles */
+.custom-popup .mapboxgl-popup-content {
+  @apply bg-card text-card-foreground rounded-lg shadow-md;
+  padding: 0;
+  max-height: 800px;
+  width: auto;
+  min-width: 320px;
+  max-width: min(550px, 90vw);
+  overflow: hidden; /* Ensure content doesn't overflow rounded corners */
+}
+
+.custom-popup .popup-container {
+  @apply flex flex-col;
+  height: 100%;
+  max-height: 400px;
+  min-height: 450px; /* Ensure minimum height for proper carousel display */
+  width: 100%;
+  border-radius: inherit; /* Inherit the border radius from parent */
+  overflow: hidden; /* Clip content to rounded corners */
+  box-sizing: border-box;
+}
+
+.custom-popup .popup-title {
+  @apply bg-primary text-primary-foreground px-4 py-3 rounded-t-lg font-semibold sticky top-0 z-10;
+}
+
+.custom-popup .popup-scroll-container {
+  @apply overflow-y-auto;
+  max-height: calc(800px - 120px); /* Adjust based on your title height and controls */
+  scroll-behavior: auto;
+  scroll-padding-top: 0;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  scroll-snap-type: y proximity;
+  overflow-x: hidden; /* Prevent horizontal scrolling */
+}
+
+.custom-popup .popup-content {
+  @apply p-4;
+  scroll-snap-align: start;
+  overflow-x: hidden;
+  word-wrap: break-word;
+}
+
+.custom-popup .popup-table {
+  @apply w-full border-separate border-spacing-0;
+  table-layout: auto;
+}
+
+.custom-popup .popup-table tbody:not(:first-child) .popup-group-header {
+  @apply pt-3;
+}
+
+.custom-popup .popup-group-header {
+  @apply bg-muted/50 text-muted-foreground text-sm font-semibold px-2 py-1 sticky top-0;
+}
+
+.custom-popup .popup-table tr:not(.group-header) {
+  @apply hover:bg-muted/30 transition-colors;
+}
+
+.custom-popup .popup-label {
+  @apply py-2 px-3 align-top;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  max-width: 150px;
+  min-width: 100px;
+}
+
+.custom-popup .popup-value {
+  @apply py-2 px-3 align-top;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.custom-popup .mapboxgl-popup-close-button {
+  @apply text-primary-foreground text-base px-2 py-1 z-20;
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+
+.custom-popup .mapboxgl-popup-close-button:hover {
+  @apply bg-white/10;
+}
+
+.custom-popup strong {
+  @apply text-primary font-medium;
+}
+
+/* Add styles for popup links */
+.custom-popup a {
+  @apply text-primary hover:text-primary/80 transition-colors duration-200;
+  text-decoration: underline;
+}
+
+/* Datacenter popup image loader */
+.custom-popup .dc-image-slot {
+  @apply flex items-center justify-center;
+  min-height: 120px;
+}
+
+.custom-popup .dc-image {
+  max-width: 100%;
+  max-height: 220px;
+  border-radius: 6px;
+}
+
+.custom-popup .dc-loader {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  border: 2px solid rgba(0, 0, 0, 0.15);
+  border-top-color: rgba(0, 0, 0, 0.55);
+  animation: dc-spin 0.8s linear infinite;
+}
+
+.dark .custom-popup .dc-loader {
+  border-color: rgba(255, 255, 255, 0.2);
+  border-top-color: rgba(255, 255, 255, 0.6);
+}
+
+@keyframes dc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Popup button styles */
+.custom-popup .popup-buttons {
+  @apply border-t border-border px-3 py-2 bg-muted/10;
+}
+
+.custom-popup .popup-action-btn {
+  @apply block w-full px-3 py-2 text-sm font-medium rounded-md transition-colors duration-200 text-center;
+  @apply bg-primary text-primary-foreground hover:bg-primary/90;
+  @apply focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+
+
+.custom-popup .popup-action-btn:disabled {
+  @apply bg-muted text-muted-foreground cursor-not-allowed;
+}
+
+/* Compact popup variant for dashboard mini-map */
+.dashboard-popup .mapboxgl-popup-content {
+  min-width: 280px;
+  max-width: 380px;
+}
+
+.dashboard-popup .popup-container {
+  max-height: 320px;
+  min-height: 200px;
+}
+
+.dashboard-popup .popup-title {
+  @apply px-3 py-2 text-sm;
+}
+
+.dashboard-popup .popup-content { 
+  @apply p-3 text-sm; 
+}
+
+.dashboard-popup .popup-label, 
+.dashboard-popup .popup-value {
+  @apply py-1.5 px-2;
+}
+
+.dashboard-popup .popup-buttons { 
+  @apply px-2 py-2; 
+}
+
+/* Popup carousel/slider styles */
+.custom-popup .popup-slides {
+  @apply relative overflow-hidden flex-1;
+  min-height: 0; /* Important for flex children */
+  background: var(--card);
+  border-radius: inherit; /* Inherit border radius */
+}
+
+.custom-popup .popup-slide {
+  @apply absolute inset-0 opacity-0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  transform: translateX(20px);
+}
+
+.custom-popup .popup-slide.active {
+  @apply opacity-100;
+  pointer-events: auto;
+  transform: translateX(0);
+}
+
+.custom-popup .popup-slide:not(.active) {
+  transform: translateX(-20px);
+}
+
+.custom-popup .popup-controls {
+  @apply flex items-center justify-between bg-primary/10 px-4 py-3 border-t border-border;
+  backdrop-filter: blur(8px);
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
+}
+
+.custom-popup .popup-prev,
+.custom-popup .popup-next {
+  @apply px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200;
+  @apply bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm;
+  @apply focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2;
+  @apply active:scale-95 transform;
+  cursor: pointer;
+  min-width: 70px;
+  border: none;
+}
+
+.custom-popup .popup-prev:hover,
+.custom-popup .popup-next:hover {
+  @apply shadow-md scale-105;
+}
+
+.custom-popup .popup-prev:disabled,
+.custom-popup .popup-next:disabled {
+  @apply bg-muted text-muted-foreground cursor-not-allowed border-muted opacity-50;
+  @apply transform-none shadow-none;
+}
+
+.custom-popup .popup-counter {
+  @apply text-sm font-semibold text-foreground px-3 py-1 rounded-md bg-card;
+  user-select: none;
+  border: 1px solid var(--border);
+  min-width: 80px;
+  text-align: center;
+}
+
+/* Minimal placemark popup styling */
+.placemark-mini .mapboxgl-popup-content {
+  background: #ffffff;
+  color: #111111;
+  border-radius: 8px;
+  padding: 8px 10px;
+  min-width: 150px;
+}
+
+.placemark-mini .mapboxgl-popup-close-button {
+  color: #111111 !important;
+  font-size: 16px;
+  line-height: 1;
+  padding: 4px 6px;
+  right: 4px;
+  top: 2px;
+}
+
+.placemark-mini .mapboxgl-popup-close-button:hover {
+  background: rgba(0,0,0,0.06);
+}
+
+.placemark-mini .pm-copy,
+.placemark-mini .pm-remove {
+  display: block;
+  width: 100%;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.placemark-mini .pm-copy {
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #111111;
+}
+
+.placemark-mini .pm-copy:hover {
+  background: #f3f4f6;
+}
+
+.placemark-mini .pm-remove {
+  background: #ef4444;
+  color: #ffffff;
+  border: none;
+}
+
+.placemark-mini .pm-remove:hover {
+  background: #dc2626;
+}
+
+/* Sidebar toggle button styles */
+.sidebar-toggle-btn {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1100;
+  background: var(--sidebar, #18181b); /* Use theme variable */
+  border: 1.5px solid var(--sidebar-border, #232329);
+  color: var(--sidebar-foreground, #fff);
+  padding: 0.25rem 0.4rem;
+  cursor: pointer;
+  transition: left 0.2s, background 0.2s, color 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sidebar-toggle-btn:hover {
+  background: var(--sidebar-accent, #232329);
+  color: var(--sidebar-primary, #2DA9DE); /* Use your accent/primary color */
+}
+
+/* Tiptap Rich Text Editor Styles */
+.ProseMirror {
+  outline: none;
+  min-height: 200px;
+  max-height: 500px;
+  overflow-y: auto;
+}
+
+.ProseMirror p {
+  margin: 0.5rem 0;
+}
+
+.ProseMirror h1 {
+  font-size: 2em;
+  font-weight: bold;
+  margin: 0.67em 0;
+}
+
+.ProseMirror h2 {
+  font-size: 1.5em;
+  font-weight: bold;
+  margin: 0.75em 0;
+}
+
+.ProseMirror h3 {
+  font-size: 1.17em;
+  font-weight: bold;
+  margin: 0.83em 0;
+}
+
+.ProseMirror ul,
+.ProseMirror ol {
+  padding-left: 1.5rem;
+  margin: 0.5rem 0;
+}
+
+.ProseMirror ul {
+  list-style-type: disc;
+}
+
+.ProseMirror ol {
+  list-style-type: decimal;
+}
+
+.ProseMirror li {
+  margin: 0.25rem 0;
+}
+
+.ProseMirror blockquote {
+  border-left: 4px solid var(--border);
+  padding-left: 1rem;
+  margin: 1rem 0;
+  color: var(--muted-foreground);
+  font-style: italic;
+}
+
+.ProseMirror code {
+  background-color: var(--muted);
+  border-radius: 0.25rem;
+  padding: 0.125rem 0.25rem;
+  font-family: 'Courier New', monospace;
+  font-size: 0.875em;
+}
+
+.ProseMirror pre {
+  background-color: var(--muted);
+  border-radius: 0.375rem;
+  padding: 0.75rem 1rem;
+  margin: 0.5rem 0;
+  overflow-x: auto;
+}
+
+.ProseMirror pre code {
+  background-color: transparent;
+  padding: 0;
+  font-size: 0.875rem;
+}
+
+.ProseMirror a {
+  color: var(--primary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ProseMirror a:hover {
+  opacity: 0.8;
+}
+
+.ProseMirror img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+.ProseMirror hr {
+  border: none;
+  border-top: 2px solid var(--border);
+  margin: 1.5rem 0;
+}
+
+.ProseMirror mark {
+  padding: 0.125rem 0.25rem;
+  border-radius: 0.125rem;
+}
+
+.ProseMirror p.is-editor-empty:first-child::before {
+  color: var(--muted-foreground);
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+/* Dark mode adjustments */
+.dark .ProseMirror {
+  color: var(--foreground);
+}
+
+.dark .ProseMirror code {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.dark .ProseMirror pre {
+  background-color: rgba(255, 255, 255, 0.1);
+}

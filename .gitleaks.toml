@@ -1,0 +1,24 @@
+# gitleaks configuration: default rules plus EPSA's CI-only test values.
+# Reviewed one-off false positives live in .gitleaksignore instead.
+title = "EPSA gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Values that only exist in CI test environments"
+regexes = [
+  '''pytest-ci-secret-not-for-production''',
+  '''epsa-test(\.appspot\.com)?''',
+]
+
+# A literal Redis password: `--requirepass <pw>` (CLI or compose list), a
+# redis.conf `requirepass <pw>` line, or `redis-cli -a <pw>`. The default rules
+# miss these (a production password sat in docker-compose.yaml unflagged).
+# Environment references such as ${REDIS_PASSWORD} or $REDIS_PASSWORD don't match.
+[[rules]]
+id = "redis-password-literal"
+description = "Literal Redis password after requirepass or redis-cli -a"
+regex = '''(?im)(?:--requirepass|^\s*requirepass|redis-cli\b[^\n]*?[\s"']-a)["'\s,\-:=]+["']?([^\s"'$\{\}\[\],]{6,})'''
+secretGroup = 1
+keywords = ["requirepass", "redis-cli"]

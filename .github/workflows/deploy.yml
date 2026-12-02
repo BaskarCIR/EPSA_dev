@@ -1,0 +1,85 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+# paths-filter on push uses git (event.before → sha); reusable deploy workflows need checkout.
+permissions:
+  contents: read
+
+jobs:
+  detect-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      frontend: ${{ steps.filter.outputs.frontend }}
+      backend: ${{ steps.filter.outputs.backend }}
+      backend_api: ${{ steps.filter.outputs.backend_api }}
+      backend_report_worker: ${{ steps.filter.outputs.backend_report_worker }}
+      backend_export_worker: ${{ steps.filter.outputs.backend_export_worker }}
+      backend_shared: ${{ steps.filter.outputs.backend_shared }}
+      landing: ${{ steps.filter.outputs.landing }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          base: ${{ github.event.before }}
+          ref: ${{ github.sha }}
+          filters: |
+            frontend:
+              - 'frontend/**'
+            backend:
+              - 'backend/**'
+            backend_api:
+              - 'backend/app/api/**'
+              - 'backend/app/main.py'
+              - 'backend/Dockerfile'
+            backend_report_worker:
+              - 'backend/app/workers/report_generator.py'
+              - 'backend/app/api/**'
+              - 'backend/Dockerfile.worker'
+            backend_export_worker:
+              - 'backend/app/workers/export_worker.py'
+              - 'backend/app/api/**'
+              - 'backend/Dockerfile.worker'
+            backend_shared:
+              - 'backend/requirements*.txt'
+              - 'backend/app/core/**'
+              - 'backend/app/models/**'
+              - 'backend/app/services/**'
+              - 'backend/app/utils/**'
+            landing:
+              - 'landing/**'
+
+  deploy-frontend:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.frontend == 'true'
+    uses: ./.github/workflows/deploy-frontend.yml
+    secrets: inherit
+
+  deploy-landing:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.landing == 'true'
+    uses: ./.github/workflows/deploy-landing.yml
+    secrets: inherit
+
+  deploy-backend:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.backend == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/deploy-backend.yml
+    secrets: inherit
+    with:
+      build_api: ${{ needs.detect-changes.outputs.backend_api == 'true' || needs.detect-changes.outputs.backend_shared == 'true' }}
+      build_report: ${{ needs.detect-changes.outputs.backend_report_worker == 'true' || needs.detect-changes.outputs.backend_shared == 'true' }}
+      build_export: ${{ needs.detect-changes.outputs.backend_export_worker == 'true' || needs.detect-changes.outputs.backend_shared == 'true' }}

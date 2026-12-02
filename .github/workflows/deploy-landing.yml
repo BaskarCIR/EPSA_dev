@@ -1,0 +1,88 @@
+name: Deploy landing
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  VPS_DEPLOY_PATH: ${{ secrets.VPS_DEPLOY_PATH }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            landing
+            scripts
+
+      # The VPS firewall only accepts SSH from office/VPN IPs, so the runner reaches it
+      # over Tailscale; VPS_HOST is the VPS's Tailscale IP (100.x.y.z).
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          ping: ${{ secrets.VPS_HOST }}
+
+      - name: Setup SSH
+        uses: webfactory/ssh-agent@v0.10.0
+        with:
+          ssh-private-key: ${{ secrets.VPS_SSH_KEY }}
+
+      - name: Add VPS to known hosts
+        run: |
+          keys=$(ssh-keyscan -T 15 -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_HOST }}" 2>/dev/null) || true
+          if [ -z "$keys" ]; then
+            echo "::error::No SSH host key from VPS_HOST:VPS_PORT. Check that VPS_HOST is the VPS's Tailscale IP and the tailnet policy lets tag:ci reach it on that port."
+            exit 1
+          fi
+          echo "$keys" >> ~/.ssh/known_hosts
+
+      - name: Sync deploy scripts to VPS
+        run: |
+          scp -P "${{ secrets.VPS_PORT }}" -r scripts/deploy \
+            "${{ secrets.VPS_USERNAME }}@${{ secrets.VPS_HOST }}:${{ secrets.VPS_DEPLOY_PATH }}/.deploy-scripts"
+
+      - name: Backup current release
+        run: |
+          ssh -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_USERNAME }}@${{ secrets.VPS_HOST }}" \
+            "DEPLOY_PATH='${{ secrets.VPS_DEPLOY_PATH }}' bash '${{ secrets.VPS_DEPLOY_PATH }}/.deploy-scripts/landing.sh' backup"
+
+      - name: Deploy landing page
+        run: |
+          rsync -avz --delete \
+            --exclude='node_modules/' \
+            --exclude='package-lock.json' \
+            --exclude='package.json' \
+            --exclude='postcss.config.js' \
+            --exclude='readme.md' \
+            --exclude='license.txt' \
+            --exclude='tailwind.config.js' \
+            -e "ssh -p ${{ secrets.VPS_PORT }}" \
+            landing/ \
+            "${{ secrets.VPS_USERNAME }}@${{ secrets.VPS_HOST }}:${{ env.VPS_DEPLOY_PATH }}/EPSA-Web-Client/home/"
+
+      - name: Health check
+        id: health
+        continue-on-error: true
+        run: |
+          ssh -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_USERNAME }}@${{ secrets.VPS_HOST }}" \
+            "test -f ${{ env.VPS_DEPLOY_PATH }}/EPSA-Web-Client/home/index.html"
+
+      - name: Rollback on failure
+        if: steps.health.outcome == 'failure'
+        run: |
+          ssh -p "${{ secrets.VPS_PORT }}" "${{ secrets.VPS_USERNAME }}@${{ secrets.VPS_HOST }}" \
+            "DEPLOY_PATH='${{ secrets.VPS_DEPLOY_PATH }}' bash '${{ secrets.VPS_DEPLOY_PATH }}/.deploy-scripts/landing.sh' rollback"
+
+      - name: Fail if rollback was needed
+        if: steps.health.outcome == 'failure'
+        run: exit 1

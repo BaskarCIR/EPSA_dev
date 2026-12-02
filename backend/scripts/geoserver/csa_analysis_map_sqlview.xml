@@ -1,0 +1,43 @@
+<!--
+  GeoServer REST: POST as application/xml to
+  /geoserver/rest/workspaces/epsa/datastores/<POSTGIS_STORE>/featuretypes
+
+  Parameterized SQL view. Frontend may instead use CQL_FILTER on a plain
+  PostGIS publish of public.csa_analysis_map (see README).
+-->
+<featureType>
+  <name>csa_analysis_map</name>
+  <nativeName>csa_analysis_map</nativeName>
+  <title>County Sentiment Analysis Map</title>
+  <srs>EPSG:4326</srs>
+  <enabled>true</enabled>
+  <metadata>
+    <entry key="JDBC_VIRTUAL_TABLE">
+      <virtualTable>
+        <name>csa_analysis_map</name>
+        <sql>
+SELECT state_name, county_name, type, time_window, sentiment, overall_sentiment, notice, collected_at, geom
+FROM public.csa_analysis_map
+WHERE type = '%type%' AND time_window = '%window%'
+        </sql>
+        <escapeSql>false</escapeSql>
+        <keyColumn>county_name</keyColumn>
+        <geometry>
+          <name>geom</name>
+          <type>MultiPolygon</type>
+          <srid>4326</srid>
+        </geometry>
+        <parameter>
+          <name>type</name>
+          <defaultValue>Solar</defaultValue>
+          <regexpValidator>^(Solar|BESS|Datacentre)$</regexpValidator>
+        </parameter>
+        <parameter>
+          <name>window</name>
+          <defaultValue>3 months</defaultValue>
+          <regexpValidator>^(3 months|6 months|3 years)$</regexpValidator>
+        </parameter>
+      </virtualTable>
+    </entry>
+  </metadata>
+</featureType>

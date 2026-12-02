@@ -1,0 +1,86 @@
+site_name: EPSA Documentation
+site_description: Energy Project Siting Assistant — Developer & Team Docs
+site_url: https://cleantech-ir.github.io/epsa
+repo_url: https://github.com/Cleantech-IR/epsa
+repo_name: Cleantech-IR/epsa
+edit_uri: edit/dev/docs/
+
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.tracking
+    - search.highlight
+    - search.suggest
+    - content.code.copy
+    - content.code.annotate
+    - toc.follow
+
+extra_css:
+  - stylesheets/extra.css      # ← add this line
+nav:
+  - Home: index.md
+  - Installation: installation.md
+  - Architecture:
+      - System Overview: architecture/overview.md
+      - Tech Stack: architecture/stack.md
+      - External APIs: architecture/external-apis.md
+      - GIS & Spatial: architecture/gis.md
+  - Backend:
+      - Setup: backend/setup.md
+      - Environment Variables: backend/env-vars.md
+      - API Reference: backend/api.md
+      - Tests: backend/tests.md
+      - Database (Managed): backend/database.md
+      - GeoServer (Managed): backend/geoserver.md
+      - Redis and Workers: backend/redis.md
+  - Frontend:
+      - Setup: frontend/setup.md
+      - Environment Variables: frontend/env-vars.md
+      - Map and Layers (Mapbox): frontend/mapbox.md
+      - Firebase Auth: frontend/firebase.md
+      - Report and Export Flow: frontend/reports.md
+  - Team SOP:
+      - Overview: sop/overview.md
+      - Git Workflow: sop/git-workflow.md
+      - Branch Strategy: sop/branches.md
+      - PR Process: sop/pull-requests.md
+      - Commit Standards: sop/commits.md
+      - Security: sop/security.md
+  - Deployment:
+      - MkDocs (Auto Deploy): deployment/mkdocs.md
+      - Current Deployment: deployment/current-deployment.md
+      - Current Deployment Issues: deployment/current-issues.md
+      - Deployment Runbook: deployment/runbook.md
+
+plugins:
+  - search
+  - git-revision-date-localized:
+      enable_creation_date: true
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.tabbed:
+      alternate_style: true
+  - attr_list
+  - tables

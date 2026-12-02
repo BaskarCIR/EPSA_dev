@@ -1,0 +1,21 @@
+# Keep secrets and local state out of image build contexts. CI checkouts never
+# contain these, but a local `docker build` would bake them into the image.
+.env
+.env.*
+!.env.example
+credentials/
+*.json.key
+firebase-admin.json
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+tests/
+# Not needed at runtime; excluded so editing them doesn't invalidate the COPY layer.
+# (`*.md` matches only the top level: app/**/prompts/*.md is still copied.)
+docs/
+*.md
+Dockerfile*
+.dockerignore
+requirements-dev.txt

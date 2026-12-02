@@ -1,0 +1,32 @@
+# Local development Redis (docs/installation.md, Step 4).
+# The password comes from REDIS_PASSWORD in a .env file next to this file
+# (gitignored; use the same value as REDIS_PASSWORD in backend/.env). Compose
+# refuses to start without it. Never write the password into this file.
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: epsa-redis
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+    environment:
+      # redis-cli reads REDISCLI_AUTH, so the healthcheck and
+      # `docker compose exec redis redis-cli ping` work without -a.
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env (see docs/installation.md)}
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --requirepass
+      - ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env (see docs/installation.md)}
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "--no-auth-warning", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+volumes:
+  redis-data:

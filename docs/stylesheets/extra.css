@@ -1,0 +1,14 @@
+[data-md-color-scheme="default"] {
+    --md-primary-fg-color:        #2DA9DE;
+    --md-primary-fg-color--light: #5BC0E8;
+    --md-primary-fg-color--dark:  #1A7FAD;
+    --md-accent-fg-color:         #2DA9DE;
+    --md-accent-fg-color--transparent: #2DA9DE1A;
+  }
+  
+  [data-md-color-scheme="slate"] {
+    --md-primary-fg-color:        #2DA9DE;
+    --md-primary-fg-color--light: #5BC0E8;
+    --md-primary-fg-color--dark:  #1A7FAD;
+    --md-accent-fg-color:         #2DA9DE;
+  }
