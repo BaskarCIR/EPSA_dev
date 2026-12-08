@@ -57,6 +57,12 @@ import { processFccTvStationsProperties } from '../popup/FccTvStationsPopup';
 import { processFaaAsrTowersProperties } from '../popup/FaaAsrTowersPopup';
 import { processFaaObstaclesProperties } from '../popup/FaaObstaclesPopup';
 import { analyticsService } from '@/services/analytics';
+import {
+  INCENTIVES_LAYER_KEY,
+  INCENTIVES_FILL_LAYER_ID,
+  fetchIncentivesGeojson,
+} from '../stateIncentives';
+import type { StateIncentivesPopupTarget } from '../popup/StateIncentivesLargePopup';
 import { auth } from '@/lib/firebase';
 import { FiberOpticCablePopup, processFiberOpticCableProperties } from '../popup/FiberOpticCablePopup';
 import * as turf from '@turf/turf';
@@ -356,6 +362,7 @@ export const useLayerManager = (
     csaBess: false,
     csaDc: false,
     csaSolar: false,
+    incentives: false,
     earthquakeHazard: false,
     stateWetlandCoverage: false,
     waterBodies: false,
@@ -394,6 +401,8 @@ export const useLayerManager = (
     isOpen: false,
     feature: null,
   });
+  // Large State Energy Incentives popup: the clicked state, or null when closed
+  const [incentivesPopupTarget, setIncentivesPopupTarget] = useState<StateIncentivesPopupTarget | null>(null);
   const clickResultsRef = useRef<Record<number, Array<{ key: string; title: string; feature: any; grouped: any }>>>({});
   const pendingRequestsRef = useRef<number>(0);
 
@@ -3297,6 +3306,19 @@ const handlePopupDisplay = useCallback((feature: any, lngLat: mapboxgl.LngLat, t
     }
   }, [map]);
 
+  // State Energy Incentives. Like Sentiment Analysis, the details are too large for the
+  // map popup, so a click opens StateIncentivesLargePopup (rendered by MapPage) instead;
+  // the Solar/BESS switch lives in that popup.
+  const handleStateIncentivesClick = useCallback((e: mapboxgl.MapMouseEvent & { features?: mapboxgl.MapboxGeoJSONFeature[] }) => {
+    if (interactionsDisabledRef.current) return;
+    if (!map || !e.features?.length) return;
+    const properties = e.features[0].properties || {};
+    setIncentivesPopupTarget({
+      stateCode: String(properties.state_code ?? ''),
+      stateName: String(properties.name ?? ''),
+    });
+  }, [map]);
+
   const handleDistributionLinesClick = useCallback((e: mapboxgl.MapMouseEvent & { features?: mapboxgl.MapboxGeoJSONFeature[] }) => {
     if (interactionsDisabledRef.current) return;
     if (!map || !e.features?.length) return;
@@ -3902,6 +3924,22 @@ const handlePopupDisplay = useCallback((feature: any, lngLat: mapboxgl.LngLat, t
             map.on('mouseleave', 'substations-layer', handleMouseLeave);
           }
 
+          // State Energy Incentives: fill the empty GeoJSON source from the API.
+          if (layerName === INCENTIVES_LAYER_KEY) {
+            fetchIncentivesGeojson()
+              .then((data) => {
+                const source = map.getSource(config.id) as mapboxgl.GeoJSONSource | undefined;
+                source?.setData(data); // source is gone if the layer was turned off meanwhile
+              })
+              .catch((error) => notifyLayerLoadError('Incentives', error));
+            map.off('click', INCENTIVES_FILL_LAYER_ID, handleStateIncentivesClick);
+            map.on('click', INCENTIVES_FILL_LAYER_ID, handleStateIncentivesClick);
+            map.off('mouseenter', INCENTIVES_FILL_LAYER_ID, handleMouseEnter);
+            map.off('mouseleave', INCENTIVES_FILL_LAYER_ID, handleMouseLeave);
+            map.on('mouseenter', INCENTIVES_FILL_LAYER_ID, handleMouseEnter);
+            map.on('mouseleave', INCENTIVES_FILL_LAYER_ID, handleMouseLeave);
+          }
+
           // Special handling for distributionLines wfs
           if (layerName === 'distributionLines') {
             distributionLinesEnabled.current = true;
@@ -4346,6 +4384,12 @@ const handlePopupDisplay = useCallback((feature: any, lngLat: mapboxgl.LngLat, t
             map.off('click', 'substations-layer', handleSubstationsClick);
             map.off('mouseenter', 'substations-layer', handleMouseEnter);
             map.off('mouseleave', 'substations-layer', handleMouseLeave);
+          }
+
+          if (layerName === INCENTIVES_LAYER_KEY) {
+            map.off('click', INCENTIVES_FILL_LAYER_ID, handleStateIncentivesClick);
+            map.off('mouseenter', INCENTIVES_FILL_LAYER_ID, handleMouseEnter);
+            map.off('mouseleave', INCENTIVES_FILL_LAYER_ID, handleMouseLeave);
           }
 
           // Remove event listeners for OpenInfraMap
@@ -4934,6 +4978,8 @@ const handlePopupDisplay = useCallback((feature: any, lngLat: mapboxgl.LngLat, t
     setSentimentPopupData({ isOpen: false, feature: null });
   }, []);
 
+  const closeIncentivesPopup = useCallback(() => setIncentivesPopupTarget(null), []);
+
   return {
     layerStates,
     handleLayerToggle,
@@ -4945,6 +4991,8 @@ const handlePopupDisplay = useCallback((feature: any, lngLat: mapboxgl.LngLat, t
     beginClickSession,
     submitClickResult,
     sentimentPopupData,
-    closeSentimentPopup
+    closeSentimentPopup,
+    incentivesPopupTarget,
+    closeIncentivesPopup,
   };
 };
