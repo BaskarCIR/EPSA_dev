@@ -61,6 +61,7 @@ import { auth } from '@/lib/firebase';
 import { FiberOpticCablePopup, processFiberOpticCableProperties } from '../popup/FiberOpticCablePopup';
 import * as turf from '@turf/turf';
 import { toast } from 'sonner';
+import { processBessDistributionLineProperties } from '../popup/BessDistributionLinePopup';
 import { processDatasetProperties, processWindSpeedProperties } from '../popup/DatasetPopup';
 import { ensureHighlightLayer, showHighlight } from '../mapHighlight';
 
@@ -69,11 +70,29 @@ export { showHighlight };
 
 // WMS layers from the dataset library (and the ASCE wind raster), identified on click
 // with GetFeatureInfo through one shared handler.
-const DATASET_WMS_LAYERS: Record<string, { layerId: string; geoserverLayer: string; title: string; style?: string }> = {
+const DATASET_WMS_LAYERS: Record<string, {
+  layerId: string;
+  geoserverLayer: string;
+  title: string;
+  style?: string;
+  cqlFilter?: string;
+}> = {
   stateEndangeredSpecies: { layerId: 'state-endangered-species-layer', geoserverLayer: 'epsa:us_s_critical_hab_threatened_species', title: 'State Endangered Species' },
   mines: { layerId: 'us-mines-layer', geoserverLayer: 'epsa:us_s_mining', title: 'Mine' },
   mineralResources: { layerId: 'mineral-resources-layer', geoserverLayer: 'epsa:us_f_mineral_resource', title: 'Mineral Resource' },
   waterWells: { layerId: 'water-wells-layer', geoserverLayer: 'epsa:us_f_waterwells', title: 'Water Well' },
+  bessDistributionLineCharging: {
+    layerId: 'bess-distribution-line-charging-layer',
+    geoserverLayer: 'epsa:us_bess_distribution_line',
+    title: 'BESS Distribution Line (Charging)',
+    cqlFilter: "category='charging'",
+  },
+  bessDistributionLineDischarging: {
+    layerId: 'bess-distribution-line-discharging-layer',
+    geoserverLayer: 'epsa:us_bess_distribution_line',
+    title: 'BESS Distribution Line (Discharging)',
+    cqlFilter: "category='discharging'",
+  },
   windSpeed: { layerId: 'asce-wind-speed-layer', geoserverLayer: 'epsa:ASCE722_Wind_RC_I_IV_Vmph', title: 'Wind Speed', style: 'asce722_wind_rc_ii' },
 };
 
@@ -319,6 +338,8 @@ export const useLayerManager = (
     openInfraMap: false,
     transmissionLines: false,
     distributionLines: false,
+    bessDistributionLineCharging: false,
+    bessDistributionLineDischarging: false,
     distributionNetworkCoverage: false,
     seiaData: false,
     substations: false,
@@ -2473,6 +2494,7 @@ const handleNCEDClick = useCallback(async (e: mapboxgl.MapMouseEvent) => {
         QUERY_LAYERS: cfg.geoserverLayer,
         STYLES: cfg.style ?? '',
         INFO_FORMAT: 'application/json',
+        ...(cfg.cqlFilter ? { CQL_FILTER: cfg.cqlFilter } : {}),
         BBOX: `${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}`,
         WIDTH: String(canvas.clientWidth),
         HEIGHT: String(canvas.clientHeight),
@@ -2488,11 +2510,20 @@ const handleNCEDClick = useCallback(async (e: mapboxgl.MapMouseEvent) => {
       const f = (data?.features || [])[0];
       if (!f || !currentClickIdRef.current) return;
       const props = (f.properties || {}) as Record<string, any>;
-      const grouped = key === 'windSpeed' ? processWindSpeedProperties(props) : processDatasetProperties(cfg.title, props);
+      const isBessDistributionLine =
+        key === 'bessDistributionLineCharging' || key === 'bessDistributionLineDischarging';
+      const grouped = key === 'windSpeed'
+        ? processWindSpeedProperties(props)
+        : isBessDistributionLine
+          ? processBessDistributionLineProperties(props)
+          : processDatasetProperties(cfg.title, props);
       if (!Object.keys(grouped).length) return;
       submitClickResult(currentClickIdRef.current, {
         key,
-        title: (key !== 'windSpeed' && (props.name || props.site_name || props.well_name)) || cfg.title,
+        title:
+          isBessDistributionLine || key === 'windSpeed'
+            ? cfg.title
+            : (props.name || props.site_name || props.well_name) || cfg.title,
         feature: f as any,
         grouped,
       });

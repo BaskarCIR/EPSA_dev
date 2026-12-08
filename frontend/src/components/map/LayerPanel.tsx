@@ -30,6 +30,8 @@ export const LayerPanel = ({ isOpen, onClose, map, layerStates: propLayerStates,
   const [showWetlandSublist, setShowWetlandSublist] = useState(false);
   const [showTerrainSublist, setShowTerrainSublist] = useState(false);
   const [showElectricalSublist, setShowElectricalSublist] = useState(false);
+  const [showDistributionLinesSublist, setShowDistributionLinesSublist] = useState(false);
+  const [showDistributionBessSublist, setShowDistributionBessSublist] = useState(false);
   const [showPowerPlantsSublist, setShowPowerPlantsSublist] = useState(false);
   const [showInfrastructureSublist, setShowInfrastructureSublist] = useState(false);
   const [showFccFaaSublist, setShowFccFaaSublist] = useState(false);
@@ -717,7 +719,7 @@ export const LayerPanel = ({ isOpen, onClose, map, layerStates: propLayerStates,
                   <LayerInfoContent
                     title="Infrastructure Pack"
                     legendItems={[]}
-                    dataSource="29 layers - The grid, generation, wells, mines and obstructions."
+                    dataSource="31 layers - The grid, generation, wells, mines and obstructions."
                   />
                 }
                 checked={false}
@@ -789,24 +791,96 @@ export const LayerPanel = ({ isOpen, onClose, map, layerStates: propLayerStates,
                     checked={layerStates.transmissionLines}
                     onCheckedChange={() => handleLayerToggle('transmissionLines')}
                   />)}
-                  {(!isSearching || labelMatches("Distribution Lines")) && (
+                  {(!isSearching
+                    || labelMatches('Distribution Lines')
+                    || labelMatches('SOLAR')
+                    || labelMatches('BESS')
+                    || labelMatches('Charging')
+                    || labelMatches('Discharging')) && (
                   <LayerItem
                     icon={null}
                     label="Distribution Lines"
-                    tooltipText="Electric distribution lines showing lower voltage distribution infrastructure."
+                    tooltipText="Solar hosting-capacity distribution lines and BESS charging/discharging lines."
+                    popoverContent="Expand for Solar (hosting capacity) and BESS (charging / discharging)."
+                    checked={false}
+                    onCheckedChange={() => {}}
+                    showChevron
+                    onChevronClick={() => setShowDistributionLinesSublist(v => !v)}
+                    chevronRotated={showDistributionLinesSublist}
+                    hideCheckbox
+                  />)}
+                  {(showDistributionLinesSublist || isSearching) && (
+                <ul className="ml-8 mb-2 space-y-1">
+                  {(!isSearching || labelMatches('Distribution Lines') || labelMatches('SOLAR')) && (
+                  <LayerItem
+                    icon={null}
+                    label="SOLAR"
+                    tooltipText="Electric distribution lines with hosting capacity for solar interconnection."
                     popoverContent={
                       <LayerInfoContent
-                            title="Distribution Lines Layer"
-                           legendItems={[
-                            { color: '#00FF00', label: 'Hosting Capacity > 0 kW' },
-                            { color: '#FF0000', label: 'Hosting Capacity <= 0 kW' },
-                          ]}
-                          dataSource="Distribution Lines from EIA"
-                        />
-                      }
+                        title="Distribution Lines — Solar"
+                        legendItems={[
+                          { color: '#00FF00', label: 'Hosting Capacity > 0 kW' },
+                          { color: '#FF0000', label: 'Hosting Capacity <= 0 kW' },
+                        ]}
+                        dataSource="Distribution Lines from EIA"
+                      />
+                    }
                     checked={layerStates.distributionLines}
                     onCheckedChange={() => handleLayerToggle('distributionLines')}
                   />)}
+                  {(!isSearching
+                    || labelMatches('BESS')
+                    || labelMatches('Charging')
+                    || labelMatches('Discharging')) && (
+                  <LayerItem
+                    icon={null}
+                    label="BESS"
+                    tooltipText="BESS distribution hosting segments. Toggle charging and discharging separately. Zoom to level 12 or closer."
+                    popoverContent="Expand to turn on Charging and/or Discharging."
+                    checked={false}
+                    onCheckedChange={() => {}}
+                    showChevron
+                    onChevronClick={() => setShowDistributionBessSublist(v => !v)}
+                    chevronRotated={showDistributionBessSublist}
+                    hideCheckbox
+                  />)}
+                  {(showDistributionBessSublist || isSearching) && (
+                <ul className="ml-8 mb-2 space-y-1">
+                  {(!isSearching || labelMatches('Charging')) && (
+                  <LayerItem
+                    icon={null}
+                    label="Charging"
+                    tooltipText="Distribution segments where category is charging."
+                    popoverContent={
+                      <LayerInfoContent
+                        title="Distribution Lines — BESS (Charging)"
+                        legendItems={[{ color: '#16A34A', label: 'Charging' }]}
+                        dataSource="EPSA"
+                      />
+                    }
+                    checked={layerStates.bessDistributionLineCharging}
+                    onCheckedChange={() => handleLayerToggle('bessDistributionLineCharging')}
+                  />)}
+                  {(!isSearching || labelMatches('Discharging')) && (
+                  <LayerItem
+                    icon={null}
+                    label="Discharging"
+                    tooltipText="Distribution segments where category is discharging."
+                    popoverContent={
+                      <LayerInfoContent
+                        title="Distribution Lines — BESS (Discharging)"
+                        legendItems={[{ color: '#DC2626', label: 'Discharging' }]}
+                        dataSource="EPSA"
+                      />
+                    }
+                    checked={layerStates.bessDistributionLineDischarging}
+                    onCheckedChange={() => handleLayerToggle('bessDistributionLineDischarging')}
+                  />)}
+                </ul>
+                  )}
+                </ul>
+                  )}
                   {(!isSearching || labelMatches("Substations")) && (
                   <LayerItem
                     icon={null}

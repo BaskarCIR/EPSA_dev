@@ -4,7 +4,7 @@ Electrical Infrastructure PDF processor that replicates exact logic from reports
 
 import io
 import logging
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Tuple, Callable
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.units import inch
 from reportlab.platypus import Flowable, KeepTogether, Paragraph, Spacer, Table, TableStyle, Image, PageBreakIfNotEmpty
@@ -27,6 +27,61 @@ except ImportError:
     from pdf_constants import TARGET_WIDTH, TARGET_HEIGHT
 
 logger = logging.getLogger(__name__)
+
+# Display cap per distribution table (solar / BESS charging / BESS discharging). Clip query unchanged.
+ELECTRICAL_DISTRIBUTION_TABLE_ROW_LIMIT = 100
+# PDF layout: vertical tables only; chunk attributes and line rows for ReportLab.
+ELECTRICAL_DISTRIBUTION_FIELDS_PER_TABLE = 9
+ELECTRICAL_DISTRIBUTION_ROWS_PER_TABLE = 25
+ELECTRICAL_DISTRIBUTION_PDF_CELL_MAX_CHARS = 500
+DISTRIBUTION_STICKY_FIELDS = (
+    "distance_from_edge",
+    "feeder_id",
+    "feeder_name",
+    "owner_name",
+)
+# BESS charging/discharging PDF tables: only these identity cols are sticky.
+BESS_DISTRIBUTION_STICKY_FIELDS = (
+    "distance_from_edge",
+    "owner_name",
+)
+# Curated BESS body attributes (whitelist). All other raw keys are omitted from PDF tables.
+BESS_DISTRIBUTION_REPORT_FIELDS = (
+    "distance_to_substation",
+    "feeder_circuit_designation_file",
+    "feeder_maximum_hosting_capacity_mw",
+    "feeder_minimum_hosting_capacity_mw",
+    "feeder_queued_dg_mw",
+    "feeder_voltage_kv",
+    "gridforce_feeder_url",
+    "nyiso_load_zone",
+    "nyiso_transmission_subzone",
+    "operating_company",
+    "phases",
+    "primary_hosting_capacity_mw",
+    "primary_voltage_kv",
+    "sub_category",
+    "substation_bank_name",
+    "substation_bank_peak_mw",
+    "substation_bank_queued_dg_mw",
+    "substation_bank_total_dg_mw",
+    "transmission_node",
+)
+BESS_DISTRIBUTION_REPORT_FIELD_SET = set(BESS_DISTRIBUTION_REPORT_FIELDS)
+# Long URL columns get extra width in PDF tables; other columns keep relative weight 1.0.
+DISTRIBUTION_WIDE_FIELD_WEIGHTS = {
+    "gridforce_feeder_url": 3.0,
+    "gridforce_substation_url": 3.0,
+}
+DISTRIBUTION_STANDARD_FIELD_ORDER = (
+    "feeder_id",
+    "feeder_name",
+    "owner_name",
+    "state_code",
+    "substation",
+    "voltage_kv",
+    "hosting_capacity_kw",
+)
 
 def format_value(value):
     """Format numeric values with proper formatting"""
@@ -168,6 +223,7 @@ class ElectricalInfrastructureProcessor(BasePDFProcessor):
         infra_content.extend(self._process_interconnection_queue(section, electrical_data))
         infra_content.extend(self._process_electricity_price(section, electrical_data))
         infra_content.extend(self._process_distribution_lines(section, electrical_data))
+        infra_content.extend(self._process_bess_distribution_lines(section, electrical_data))
         infra_content.extend(self._process_transmission_lines(section, electrical_data))
         infra_content.extend(self._process_substations(section, electrical_data))
         
@@ -278,7 +334,207 @@ class ElectricalInfrastructureProcessor(BasePDFProcessor):
 
         
         return st_content
-    
+
+    @staticmethod
+    def _line_distance_sort_key(line_dict: dict) -> float:
+        dist = line_dict.get("distance_from_edge")
+        try:
+            return float(dist) if dist is not None else float("inf")
+        except (TypeError, ValueError):
+            return float("inf")
+
+    def _table_display_lines(self, lines: list, line_to_dict) -> Tuple[list, int]:
+        """Nearest-N rows for PDF tables; full in-buffer count returned separately."""
+        ordered = sorted(lines, key=lambda line: self._line_distance_sort_key(line_to_dict(line)))
+        total = len(ordered)
+        limit = ELECTRICAL_DISTRIBUTION_TABLE_ROW_LIMIT
+        return ordered[:limit], total
+
+    @staticmethod
+    def _truncation_note_paragraph(total: int, limit: int = ELECTRICAL_DISTRIBUTION_TABLE_ROW_LIMIT) -> Optional[Paragraph]:
+        if total <= limit:
+            return None
+        text = (
+            f"<i>Table shows the nearest {limit} segments by distance from the project site "
+            f"({total:,} identified within 1 mile).</i>"
+        )
+        return Paragraph(text, ParagraphStyle(name="DistTableTruncNote", fontSize=9, alignment=TA_LEFT))
+
+    @staticmethod
+    def _order_distribution_field_names(field_names: List[str]) -> List[str]:
+        """Match web report: standard columns first, then remaining keys alphabetically."""
+        names_set = set(field_names)
+        ordered: List[str] = []
+        for key in DISTRIBUTION_STANDARD_FIELD_ORDER:
+            if key in names_set:
+                ordered.append(key)
+                names_set.discard(key)
+        ordered.extend(sorted(names_set))
+        return ordered
+
+    @staticmethod
+    def _pdf_cell_text(value: str, max_chars: int = ELECTRICAL_DISTRIBUTION_PDF_CELL_MAX_CHARS) -> str:
+        text = escape(str(value))
+        if len(text) > max_chars:
+            return text[: max_chars - 3] + "..."
+        return text
+
+    @staticmethod
+    def _format_bess_attribute_label(field_name: str) -> str:
+        """Display-only: feeder_voltage_kv → Feeder Voltage (KV). Data keys unchanged."""
+        name = str(field_name)
+        unit_suffix = ""
+        lower = name.lower()
+        for suffix, label in (("_mw", "(MW)"), ("_kw", "(KW)"), ("_kv", "(KV)")):
+            if lower.endswith(suffix):
+                name = name[: -len(suffix)]
+                unit_suffix = f" {label}"
+                break
+        parts = [p for p in name.split("_") if p]
+        title = " ".join(p[:1].upper() + p[1:].lower() for p in parts)
+        return f"{title}{unit_suffix}"
+
+    @staticmethod
+    def _distribution_col_widths(field_names: List[str], available_width: float) -> List[float]:
+        """Allocate column widths; URL fields get more space, others stay equal among themselves."""
+        if not field_names:
+            return [available_width]
+        weights = [
+            float(DISTRIBUTION_WIDE_FIELD_WEIGHTS.get(name, 1.0)) for name in field_names
+        ]
+        total = sum(weights) or float(len(weights))
+        return [available_width * (w / total) for w in weights]
+
+    def _distribution_vertical_table_style(self) -> TableStyle:
+        return TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), HexColor("#0F9ED5")),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("FONTNAME", (0, 0), (-1, 0), "AvenirNext-Bold"),
+            ("ALIGN", (0, 0), (-1, -1), "LEFT"),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("TOPPADDING", (0, 0), (-1, -1), 4),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            ("GRID", (0, 0), (-1, -1), 0.5, HexColor("#BFBFBF")),
+            ("WORDWRAP", (0, 0), (-1, -1), "CJK"),
+        ])
+
+    def _append_distribution_feature_table(
+        self,
+        dist_content: List[Flowable],
+        lines_to_display: list,
+        sorted_field_names: list,
+        line_to_dict,
+        is_valid_value,
+        format_field_value,
+        table_key: str,
+        table_title: str,
+        sticky_fields: Tuple[str, ...] = DISTRIBUTION_STICKY_FIELDS,
+        preferred_field_order: Optional[Tuple[str, ...]] = None,
+        format_header_name: Optional[Callable[[str], str]] = None,
+    ) -> None:
+        """Vertical tables only: lines as rows, attributes as columns; chunk cols and rows for PDF layout."""
+        if not lines_to_display:
+            return
+
+        header_label = format_header_name or (lambda name: name)
+
+        if preferred_field_order:
+            order_index = {name: idx for idx, name in enumerate(preferred_field_order)}
+            ordered_fields = sorted(
+                list(sorted_field_names),
+                key=lambda name: (order_index.get(name, len(order_index)), name),
+            )
+        else:
+            ordered_fields = self._order_distribution_field_names(list(sorted_field_names))
+        sticky_set = set(sticky_fields)
+        body_fields = [f for f in ordered_fields if f not in sticky_set]
+
+        table_number = self.state_manager.add_table(table_key, table_title, self.get_section_name())
+        table_caption = Paragraph(f"{table_number}: {table_title}", self.styles["TableCaption"])
+        table_caption._bookmark_key = f"table_{table_key}"
+        table_caption._bookmark_type = "table"
+        dist_content.append(table_caption)
+        dist_content.append(Spacer(1, 0.1 * inch))
+
+        available_width = letter[0] - 2.25 * inch
+        fields_per_table = ELECTRICAL_DISTRIBUTION_FIELDS_PER_TABLE
+        rows_per_table = ELECTRICAL_DISTRIBUTION_ROWS_PER_TABLE
+        total_line_rows = len(lines_to_display)
+        multi_field_chunks = len(body_fields) > fields_per_table
+        multi_row_chunks = total_line_rows > rows_per_table
+        chunk_subtitle_style = ParagraphStyle(
+            name="DistTableChunkSubtitle", fontSize=8, alignment=TA_LEFT, textColor=HexColor("#444444")
+        )
+        base_style = self._distribution_vertical_table_style()
+
+        if not body_fields:
+            field_chunks: List[List[str]] = [[]]
+        else:
+            field_chunks = [
+                body_fields[start : start + fields_per_table]
+                for start in range(0, len(body_fields), fields_per_table)
+            ]
+
+        for field_idx, field_slice in enumerate(field_chunks):
+            chunk_field_names: List[str] = []
+            seen_fields: set[str] = set()
+            for name in sticky_fields:
+                if name not in seen_fields:
+                    chunk_field_names.append(name)
+                    seen_fields.add(name)
+            for name in field_slice:
+                if name not in seen_fields:
+                    chunk_field_names.append(name)
+                    seen_fields.add(name)
+
+            field_from = field_idx * fields_per_table + 1 if body_fields else 0
+            field_to = min((field_idx + 1) * fields_per_table, len(body_fields)) if body_fields else 0
+
+            for row_start in range(0, total_line_rows, rows_per_table):
+                line_slice = lines_to_display[row_start : row_start + rows_per_table]
+                row_end = row_start + len(line_slice)
+
+                if multi_field_chunks or multi_row_chunks:
+                    parts = []
+                    if multi_field_chunks and body_fields:
+                        parts.append(f"attributes {field_from}–{field_to} of {len(body_fields)}")
+                    if multi_row_chunks:
+                        parts.append(
+                            f"segments {row_start + 1}–{row_end} of {total_line_rows}"
+                        )
+                    subtitle = Paragraph(
+                        f"<i>{' — '.join(parts).capitalize()}</i>",
+                        chunk_subtitle_style,
+                    )
+                    dist_content.append(subtitle)
+                    dist_content.append(Spacer(1, 0.05 * inch))
+
+                header = [
+                    Paragraph(self._pdf_cell_text(header_label(field_name)), self.header_style)
+                    for field_name in chunk_field_names
+                ]
+                table_data: List[list] = [header]
+                for line in line_slice:
+                    line_dict = line_to_dict(line)
+                    row = []
+                    for field_name in chunk_field_names:
+                        value = line_dict.get(field_name)
+                        if is_valid_value(value):
+                            formatted = format_field_value(value)
+                            row.append(
+                                Paragraph(self._pdf_cell_text(formatted), self.value_style)
+                            )
+                        else:
+                            row.append(Paragraph("-", self.value_style))
+                    table_data.append(row)
+
+                col_widths = self._distribution_col_widths(chunk_field_names, available_width)
+                chunk_table = Table(table_data, colWidths=col_widths, repeatRows=1)
+                chunk_table.splitByRow = 1
+                chunk_table.setStyle(base_style)
+                dist_content.append(chunk_table)
+                dist_content.append(Spacer(1, 0.12 * inch))
+
     def _process_distribution_lines(self, section: Section, electrical_data) -> List[Flowable]:
         """Process Distribution Lines subsection with EXACT reports.py logic"""
         dist_content = []
@@ -399,85 +655,191 @@ class ElectricalInfrastructureProcessor(BasePDFProcessor):
         # Sort field names for consistent display
         sorted_field_names = sorted(all_field_names)
         
-        # Sort lines by first available field (or owner_name if available)
-        def get_sort_key(line):
-            line_dict = line_to_dict(line)
-            # Try owner_name first, then any first field
-            if 'owner_name' in line_dict and is_valid_value(line_dict['owner_name']):
-                return str(line_dict['owner_name'])
-            for key in sorted(line_dict.keys()):
-                val = line_dict.get(key)
-                if is_valid_value(val):
-                    return str(val)
-            return ""
-        
-        sorted_dist_lines = sorted(
-            dist_lines, 
-            key=get_sort_key
+        lines_to_display, total_in_buffer = self._table_display_lines(dist_lines, line_to_dict)
+        note = self._truncation_note_paragraph(total_in_buffer)
+        if note:
+            dist_content.append(note)
+            dist_content.append(Spacer(1, 0.08 * inch))
+        self._append_distribution_feature_table(
+            dist_content,
+            lines_to_display,
+            sorted_field_names,
+            line_to_dict,
+            is_valid_value,
+            format_field_value,
+            "distribution_lines",
+            "Distribution Lines within 1 Mile",
         )
-        
-        # Build horizontal table format: Attributes as rows, Distribution Lines as columns
-        # Limit to top 10 distribution lines
-        lines_to_display = sorted_dist_lines[:10]
-        num_columns = len(lines_to_display)
-        
-        # No data columns or no attribute rows — do not register or render an empty table
-        if num_columns == 0 or not sorted_field_names:
-            return dist_content
-        
-        # Add table caption and register in LOT (ABOVE table)
-        table_number = self.state_manager.add_table("distribution_lines", "Distribution Lines within 1 Mile", self.get_section_name())
-        caption = f"{table_number}: Distribution Lines within 1 Mile"
-        table_caption = Paragraph(caption, self.styles['TableCaption'])
-        table_caption._bookmark_key = "table_distribution_lines"
-        table_caption._bookmark_type = "table"
-        dist_content.append(table_caption)
-        dist_content.append(Spacer(1, 0.1*inch))
-        
-        # Build data rows: each attribute gets a row with values from each distribution line
-        # No header row - start directly with data
-        table_data = []
-        
-        for field_name in sorted_field_names:
-            # Attribute column uses header style for colored background
-            row = [Paragraph(str(field_name), self.header_style)]
-            
-            # Get value for this attribute from each distribution line
-            for line in lines_to_display:
-                line_dict = line_to_dict(line)
-                value = line_dict.get(field_name)
+        return dist_content
+
+    def _process_bess_distribution_lines(self, section: Section, electrical_data) -> List[Flowable]:
+        """BESS distribution: separate charging and discharging subsections within 1 mile."""
+        dist_content: List[Flowable] = []
+        all_lines = getattr(electrical_data, "bess_distribution_lines", None) or []
+
+        dist_content.extend(
+            self._process_bess_distribution_lines_for_category(
+                section,
+                all_lines,
+                category="charging",
+                subsection_title="BESS Charging Distribution Lines within 1 Mile",
+                summary_intro=(
+                    "BESS charging distribution lines show utility-published hosting segments for "
+                    "battery energy import within the local distribution network. "
+                ),
+                screenshot_attr="bessDistributionChargingScreenshot",
+                legacy_screenshot_attr="bessDistributionLinesScreenshot",
+                figure_key="bess_distribution_charging_lines_map",
+                figure_title="BESS Charging Distribution Lines Map",
+                table_key="bess_distribution_charging_lines",
+                table_title="BESS Charging Distribution Lines within 1 Mile",
+            )
+        )
+        dist_content.extend(
+            self._process_bess_distribution_lines_for_category(
+                section,
+                all_lines,
+                category="discharging",
+                subsection_title="BESS Discharging Distribution Lines within 1 Mile",
+                summary_intro=(
+                    "BESS discharging distribution lines show utility-published hosting segments for "
+                    "battery energy export within the local distribution network. "
+                ),
+                screenshot_attr="bessDistributionDischargingScreenshot",
+                legacy_screenshot_attr=None,
+                figure_key="bess_distribution_discharging_lines_map",
+                figure_title="BESS Discharging Distribution Lines Map",
+                table_key="bess_distribution_discharging_lines",
+                table_title="BESS Discharging Distribution Lines within 1 Mile",
+            )
+        )
+        return dist_content
+
+    def _process_bess_distribution_lines_for_category(
+        self,
+        section: Section,
+        all_lines: List[Any],
+        *,
+        category: str,
+        subsection_title: str,
+        summary_intro: str,
+        screenshot_attr: str,
+        legacy_screenshot_attr: Optional[str],
+        figure_key: str,
+        figure_title: str,
+        table_key: str,
+        table_title: str,
+    ) -> List[Flowable]:
+        dist_content: List[Flowable] = []
+
+        def line_to_dict(line):
+            if isinstance(line, dict):
+                return line
+            try:
+                return line.dict() if hasattr(line, "dict") else vars(line)
+            except Exception:
+                return {}
+
+        def is_valid_value(value):
+            if value is None or value == "" or value == -999999:
+                return False
+            return True
+
+        def format_field_value(value):
+            if not is_valid_value(value):
+                return "-"
+            try:
+                num_value = float(value)
+                if num_value == -999999:
+                    return "-"
+                return f"{num_value:,.2f}"
+            except (ValueError, TypeError):
+                return str(value) if value is not None else "-"
+
+        def _line_category(line_dict: Dict[str, Any]) -> str:
+            return str(line_dict.get("category") or "").strip().lower()
+
+        dist_lines = [
+            line for line in all_lines if _line_category(line_to_dict(line)) == category
+        ]
+
+        title = self.add_numbered_subsection(subsection_title)
+        subsection_idx = self.subsection_counter
+        subsection_paragraph = Paragraph(title, self.subsection_style)
+        subsection_paragraph._bookmark_key = f"subsection_{self.get_section_name()}_{subsection_idx}"
+        subsection_paragraph._bookmark_type = "subsection"
+        dist_content.append(subsection_paragraph)
+
+        if dist_lines:
+            identified = (
+                f"Analysis identified <b>{len(dist_lines)}</b> {category} BESS distribution "
+                f"segment{'s' if len(dist_lines) != 1 else ''} within 1 mile of the project site."
+            )
+        else:
+            identified = (
+                f"Analysis identified <b>no</b> {category} BESS distribution segments within 1 mile "
+                "of the project site."
+            )
+        dist_content.append(Paragraph(f"{summary_intro}{identified}", self.styles['DefinitionParagraph']))
+        dist_content.append(Spacer(1, 0.15 * inch))
+
+        screenshot = getattr(section, screenshot_attr, None)
+        if not screenshot and legacy_screenshot_attr:
+            screenshot = getattr(section, legacy_screenshot_attr, None)
+        if screenshot:
+            img_stream = self.decode_and_save_image(screenshot)
+            page_width = letter[0] - 1.5 * inch
+            scale_factor = page_width / TARGET_WIDTH
+            scaled_height = TARGET_HEIGHT * scale_factor
+            img = Image(img_stream, width=page_width, height=scaled_height)
+            dist_content.append(img)
+            figure_number = self.state_manager.add_figure(figure_key, figure_title, self.get_section_name())
+            figure_caption = Paragraph(f"{figure_number}: {figure_title}", self.styles['FigureCaption'])
+            figure_caption._bookmark_key = f"figure_{figure_key}"
+            figure_caption._bookmark_type = "figure"
+            dist_content.append(figure_caption)
+            dist_content.append(Spacer(1, 0.15 * inch))
+
+        field_validity = {}
+        excluded_fields = {
+            'distance_from_edge',
+            'owner_name',
+            'geom_type',
+            'has_geojson',
+            'raw',
+            'category',
+            'feeder_id',
+            'feeder_name',
+        }
+        for line in dist_lines:
+            line_dict = line_to_dict(line)
+            for key, value in line_dict.items():
+                if key in excluded_fields:
+                    continue
+                if key not in BESS_DISTRIBUTION_REPORT_FIELD_SET:
+                    continue
                 if is_valid_value(value):
-                    formatted_value = format_field_value(value)
-                    row.append(Paragraph(str(formatted_value), self.value_style))
-                else:
-                    row.append(Paragraph("-", self.value_style))
-            
-            table_data.append(row)
-        
-        # Calculate column widths dynamically
-        available_width = letter[0] - 2.25 * inch
-        attr_col_width = available_width * 0.25  # Attribute column takes 25% of width
-        value_col_width = (available_width - attr_col_width) / num_columns if num_columns > 0 else available_width * 0.75
-        
-        col_widths = [attr_col_width] + [value_col_width] * num_columns
-        
-        # Create horizontal table without header row
-        dist_table = Table(table_data, colWidths=col_widths, repeatRows=0)
-        dist_table.setStyle(TableStyle([
-            # Style the attribute column (first column) with blue background
-            ('BACKGROUND', (0, 0), (0, -1), HexColor('#0F9ED5')),
-            ('TEXTCOLOR', (0, 0), (0, -1), colors.white),
-            ('FONTNAME', (0, 0), (0, -1), 'AvenirNext-Bold'),
-            ('ALIGN', (0, 0), (0, -1), 'LEFT'),  # Attribute column left-aligned
-            ('ALIGN', (1, 0), (-1, -1), 'LEFT'),  # Value columns left-aligned
-            ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-            ('TOPPADDING', (0, 0), (-1, -1), 4),
-            ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
-            ('GRID', (0, 0), (-1, -1), 0.5, HexColor('#BFBFBF')),
-        ]))
-        
-        dist_content.append(dist_table)
-        # No trailing Spacer before the next subsection (avoids orphan gap / blank sheet with PageBreakIfNotEmpty).
+                    field_validity[key] = True
+
+        sorted_field_names = [k for k in BESS_DISTRIBUTION_REPORT_FIELDS if field_validity.get(k)]
+        lines_to_display, total_in_buffer = self._table_display_lines(dist_lines, line_to_dict)
+        note = self._truncation_note_paragraph(total_in_buffer)
+        if note:
+            dist_content.append(note)
+            dist_content.append(Spacer(1, 0.08 * inch))
+        self._append_distribution_feature_table(
+            dist_content,
+            lines_to_display,
+            sorted_field_names,
+            line_to_dict,
+            is_valid_value,
+            format_field_value,
+            table_key,
+            table_title,
+            sticky_fields=BESS_DISTRIBUTION_STICKY_FIELDS,
+            preferred_field_order=BESS_DISTRIBUTION_REPORT_FIELDS,
+            format_header_name=self._format_bess_attribute_label,
+        )
         return dist_content
 
     def _process_interconnection_queue(self, section: Section, electrical_data) -> List[Flowable]:

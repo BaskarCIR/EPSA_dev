@@ -3,6 +3,12 @@ import { ScrollableTabs } from './ScrollableTabs';
 import { Legend } from '../components/Legend';
 import { ElectricalInfrastructureApiData } from '../types/reportSectionTypes';
 import { useTabContext } from '../contexts/TabContext';
+import { BessDistributionCategoryPanel } from './BessDistributionCategoryPanel';
+import { BESS_DISTRIBUTION_TAB_IDS, type BessDistribution1MiLike } from '../utils/bessDistributionUtils';
+import {
+  limitFeaturesForDisplay,
+  tableTruncationNote,
+} from '../utils/electricalDistributionDisplayLimit';
 
 interface ServiceTerritoryProperties {
   service_territory_name: string;
@@ -76,7 +82,9 @@ export const ElectricalInfrastructure: React.FC<ElectricalInfrastructureProps> =
     { id: 'service-territory', label: 'Service Territory' },
     { id: 'electricity-price', label: 'Average Electricity Price' },
     { id: 'interconnection', label: 'Interconnection Queue' },
-    { id: 'distribution', label: 'Distribution Lines' },
+    { id: 'distribution', label: 'Distribution Lines — Solar' },
+    { id: BESS_DISTRIBUTION_TAB_IDS.charging, label: 'BESS Dist. — Charging' },
+    { id: BESS_DISTRIBUTION_TAB_IDS.discharging, label: 'BESS Dist. — Discharging' },
     { id: 'transmission', label: 'Transmission Lines' },
     { id: 'substations', label: 'Substations' },
   ];
@@ -426,6 +434,15 @@ export const ElectricalInfrastructure: React.FC<ElectricalInfrastructureProps> =
             {hasDistributionRows && (
             <div className="space-y-4">
               <h5 className="font-semibold text-lg">Distribution Lines within 1 Mile</h5>
+              {(() => {
+                const allValid = (data?.distribution_1mi?.features || []).filter(
+                  (f: Feature<DistributionLineProperties>) => f.properties != null,
+                );
+                const note = tableTruncationNote(allValid.length);
+                return note ? (
+                  <p className="text-xs text-muted-foreground">{note}</p>
+                ) : null;
+              })()}
               <div className="overflow-x-auto">
                 {(() => {
                   const hasValue = (value: any): boolean => {
@@ -449,34 +466,13 @@ export const ElectricalInfrastructure: React.FC<ElectricalInfrastructureProps> =
                       .split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ');
                   };
 
-                  const processedFeatures = (data?.distribution_1mi?.features || [])
-                    .filter((f: Feature<DistributionLineProperties>) => f.properties != null)
-                    .reduce((unique: Feature<DistributionLineProperties>[], current: Feature<DistributionLineProperties>) => {
-                      const p = current.properties as DistributionLineProperties | null;
-                      if (!p) return unique;
-                      const feederKey = p.feeder_id ?? p.id;
-                      const distance = typeof p.distance_from_edge === 'number' ? p.distance_from_edge : Number.POSITIVE_INFINITY;
-                      if (feederKey == null) { unique.push(current); return unique; }
-
-                      const existingIndex = unique.findIndex(f => {
-                        const fp = f.properties as DistributionLineProperties | null;
-                        if (!fp) return false;
-                        return (fp.feeder_id ?? fp.id) === feederKey;
-                      });
-                      if (existingIndex === -1) {
-                        unique.push(current);
-                      } else {
-                        const existingDistance = (() => {
-                          const ep = unique[existingIndex].properties as DistributionLineProperties | null;
-                          return ep && typeof ep.distance_from_edge === 'number' ? ep.distance_from_edge : Number.POSITIVE_INFINITY;
-                        })();
-                        if (distance < existingDistance) unique[existingIndex] = current;
-                      }
-                      return unique;
-                    }, []);
+                  const allInBuffer = (data?.distribution_1mi?.features || []).filter(
+                    (f: Feature<DistributionLineProperties>) => f.properties != null,
+                  );
+                  const { displayFeatures: processedFeatures } = limitFeaturesForDisplay(allInBuffer);
 
                   const allPropertyKeys = new Set<string>();
-                  processedFeatures.forEach((f: Feature<DistributionLineProperties>) => {
+                  allInBuffer.forEach((f: Feature<DistributionLineProperties>) => {
                     const props = f.properties as any;
                     if (props) Object.keys(props).forEach(key => { if (hasValue(props[key])) allPropertyKeys.add(key); });
                   });
@@ -533,6 +529,22 @@ export const ElectricalInfrastructure: React.FC<ElectricalInfrastructureProps> =
             );
           })()}
         </div>
+      )}
+
+      {activeTab === BESS_DISTRIBUTION_TAB_IDS.charging && (
+        <BessDistributionCategoryPanel
+          category="charging"
+          bessDistribution1mi={data?.bess_distribution_1mi as BessDistribution1MiLike | undefined}
+          screenshots={screenshots}
+        />
+      )}
+
+      {activeTab === BESS_DISTRIBUTION_TAB_IDS.discharging && (
+        <BessDistributionCategoryPanel
+          category="discharging"
+          bessDistribution1mi={data?.bess_distribution_1mi as BessDistribution1MiLike | undefined}
+          screenshots={screenshots}
+        />
       )}
 
       {activeTab === 'transmission' && (

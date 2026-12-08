@@ -430,6 +430,23 @@ import { FLOOD_ZONE_REPORT_LEGEND } from '@/constants/floodZoneStyles';
               { color: '#FF0000', label: '1-Mile Buffer Zone', isStroke: true, isDashed: true },
             ]
           };
+        case 'electrical-distribution-bess':
+        case 'electrical-distribution-bess-charging':
+          return {
+            title: 'BESS Charging Distribution Lines',
+            items: [
+              { color: '#16A34A', label: 'Charging', isStroke: true },
+              { color: '#FF0000', label: '1-Mile Buffer Zone', isStroke: true, isDashed: true },
+            ]
+          };
+        case 'electrical-distribution-bess-discharging':
+          return {
+            title: 'BESS Discharging Distribution Lines',
+            items: [
+              { color: '#DC2626', label: 'Discharging', isStroke: true },
+              { color: '#FF0000', label: '1-Mile Buffer Zone', isStroke: true, isDashed: true },
+            ]
+          };
         case 'electrical-transmission':
           return {
             title: 'Transmission Infrastructure',

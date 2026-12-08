@@ -35,6 +35,8 @@ AOI_LINE_WIDTH = 2
 BUFFER_MILES: Dict[str, Dict[str, float]] = {
     "electrical": {
         "distribution": 1,
+        "distribution-bess-charging": 1,
+        "distribution-bess-discharging": 1,
         "transmission": 5,
         "substations": 5,
     },
@@ -380,6 +382,39 @@ def _buffer_geojson(geojson: Dict[str, Any], distance_km: float) -> Optional[Dic
 def _buffer_miles_geojson(geojson: Dict[str, Any], miles: float) -> Optional[Dict[str, Any]]:
     """Create buffer around GeoJSON centroid in miles. 1 mile ≈ 1.609 km."""
     return _buffer_geojson(geojson, miles * 1.609)
+
+
+def _buffer_aoi_polygon_miles_geojson(geojson: Dict[str, Any], miles: float) -> Optional[Dict[str, Any]]:
+    """Outward buffer from project AOI polygon (EPSG:3857), matching PostGIS distribution/BESS clips."""
+    try:
+        from shapely.geometry import mapping, shape
+        from shapely.ops import transform, unary_union
+        from pyproj import Transformer
+
+        features = geojson.get("features") or []
+        geoms = [shape(f["geometry"]) for f in features if isinstance(f, dict) and f.get("geometry")]
+        if not geoms:
+            return _buffer_miles_geojson(geojson, miles)
+        aoi = unary_union(geoms)
+        to_3857 = Transformer.from_crs("EPSG:4326", "EPSG:3857", always_xy=True).transform
+        to_4326 = Transformer.from_crs("EPSG:3857", "EPSG:4326", always_xy=True).transform
+        buffered = transform(to_4326, transform(to_3857, aoi).buffer(miles * 1609.34))
+        return mapping(buffered)
+    except Exception as e:
+        logger.warning(f"AOI polygon buffer failed, falling back to centroid circle: {e}")
+        return _buffer_miles_geojson(geojson, miles)
+
+
+def _resolve_buffer_geom_for_section(
+    geojson: Dict[str, Any], miles: float, section_id: str, tab_id: Optional[str]
+) -> Optional[Dict[str, Any]]:
+    if section_id == "electrical" and tab_id in (
+        "distribution",
+        "distribution-bess-charging",
+        "distribution-bess-discharging",
+    ):
+        return _buffer_aoi_polygon_miles_geojson(geojson, miles)
+    return _buffer_miles_geojson(geojson, miles)
 
 
 POINTER_ARROW_COLOR = "#E53935"
@@ -1230,6 +1265,8 @@ LEGEND_DATA: Dict[Tuple[str, Optional[str]], Dict[str, Any]] = {
     ("constraint_map_analysis", None): {"title": "Constraint Map Layers", "items": [{"color": "#0066CC", "label": "Wetlands"}, {"color": "#87CEEB", "label": "Floodlands"}, {"color": "#FF8C00", "label": "Buildable Areas"}]},
     ("electrical", "service-territory"): {"title": "Service Territories", "items": [{"color": "#FF0000", "label": "Service Territory 1"}, {"color": "#00FF00", "label": "Service Territory 2"}, {"color": "#0000FF", "label": "Service Territory 3"}]},
     ("electrical", "distribution"): {"title": "Distribution Infrastructure", "items": [{"color": "#00FF00", "label": "Hosting Capacity Available"}, {"color": "#FF0000", "label": "No Hosting Capacity"}, {"color": "#FFD700", "label": "1-Mile Buffer Zone", "isStroke": True, "isDashed": True}]},
+    ("electrical", "distribution-bess-charging"): {"title": "BESS Charging Distribution Lines", "items": [{"color": "#16A34A", "label": "Charging", "isStroke": True}, {"color": "#FFD700", "label": "1-Mile Buffer Zone", "isStroke": True, "isDashed": True}]},
+    ("electrical", "distribution-bess-discharging"): {"title": "BESS Discharging Distribution Lines", "items": [{"color": "#DC2626", "label": "Discharging", "isStroke": True}, {"color": "#FFD700", "label": "1-Mile Buffer Zone", "isStroke": True, "isDashed": True}]},
     ("electrical", "transmission"): {"title": "Transmission Infrastructure", "items": [{"color": "#00FF00", "label": "Transmission Lines (within 5 mi)", "isStroke": True}, {"color": "#FFD700", "label": "5-Mile Buffer Zone", "isStroke": True, "isDashed": True}]},
     ("electrical", "substations"): {"title": "Electrical Substations", "items": [{"color": "#FFD700", "label": "Electrical Substations"}, {"color": "#FFD700", "label": "5-Mile Buffer Zone", "isStroke": True, "isDashed": True}]},
     ("power_plants", None): {"title": "Power Plants", "items": [
@@ -1374,7 +1411,7 @@ def build_map_config(
         zoom = 12
 
     if buffer_miles > 0:
-        buffer_fc = _buffer_miles_geojson(geojson, buffer_miles)
+        buffer_fc = _resolve_buffer_geom_for_section(geojson, buffer_miles, section_id, tab_id)
         if buffer_fc:
             buf_bounds = _get_bounds({"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": buffer_fc, "properties": {}}]})
             if buf_bounds:
@@ -1840,6 +1877,18 @@ def build_map_config(
             layers.append({"data": overlay, "line": {"line-color": cap_expr, "line-width": 3, "line-opacity": 1}, "filter": ["match", ["geometry-type"], ["LineString", "MultiLineString"], True, False]})
             layers.append({"data": overlay, "circle": {"circle-radius": 6, "circle-color": cap_expr, "circle-stroke-color": "#000000", "circle-stroke-width": 1}, "filter": ["match", ["geometry-type"], ["Point", "MultiPoint"], True, False]})
             layers.append({"data": overlay, "paint": {"fill-color": cap_expr, "fill-opacity": 0.5}})
+    elif section_id == "electrical" and tab_id in (
+        "distribution-bess-charging",
+        "distribution-bess-discharging",
+    ):
+        overlay = _extract_generic_overlay(section_id, data, tab_id)
+        if overlay and overlay.get("features"):
+            line_color = "#16A34A" if tab_id == "distribution-bess-charging" else "#DC2626"
+            layers.append({
+                "data": overlay,
+                "line": {"line-color": line_color, "line-width": 3, "line-opacity": 1},
+                "filter": ["match", ["geometry-type"], ["LineString", "MultiLineString"], True, False],
+            })
     elif section_id == "electrical" and tab_id == "transmission":
         overlay = _extract_generic_overlay(section_id, data, tab_id)
         if overlay and overlay.get("features"):
@@ -2011,7 +2060,7 @@ def build_map_config(
         or (section_id == "environmental_due_diligence" and tab_id in ("te-species", "archaeological", "archaeological-state", "conservation"))
     )
     if buffer_miles > 0 and not skip_generic_buffer:
-        buffer_geom = _buffer_miles_geojson(geojson, buffer_miles)
+        buffer_geom = _resolve_buffer_geom_for_section(geojson, buffer_miles, section_id, tab_id)
         if buffer_geom:
             buffer_fc = {"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": buffer_geom, "properties": {}}]}
             layers.insert(0, {
@@ -2548,6 +2597,37 @@ def _extract_generic_overlay(
         if isinstance(analysis, dict) and "conservation_features" in analysis:
             return {"type": "FeatureCollection", "features": analysis.get("conservation_features", [])}
     if section_id == "electrical" and tab_id:
+        bess_category_by_tab = {
+            "distribution-bess-charging": "charging",
+            "distribution-bess-discharging": "discharging",
+        }
+        if tab_id in bess_category_by_tab:
+            val = data.get("bess_distribution_1mi")
+            if isinstance(val, dict) and isinstance(val.get("features"), list):
+                want = bess_category_by_tab[tab_id]
+                def _bess_cat(props: dict) -> str:
+                    if not isinstance(props, dict):
+                        return ""
+                    direct = props.get("category") or props.get("Category") or props.get("CATEGORY")
+                    if direct:
+                        low = str(direct).lower()
+                        if "discharg" in low:
+                            return "discharging"
+                        if "charg" in low:
+                            return "charging"
+                        return low
+                    sub = str(props.get("sub_category") or "").lower()
+                    if "discharg" in sub:
+                        return "discharging"
+                    if "charg" in sub:
+                        return "charging"
+                    return ""
+
+                features = [
+                    f for f in val.get("features") or []
+                    if isinstance(f, dict) and _bess_cat(f.get("properties") or {}) == want
+                ]
+                return {"type": "FeatureCollection", "features": features}
         key_map = {
             "service-territory": "service_territories",
             "distribution": "distribution_1mi",

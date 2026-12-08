@@ -29,6 +29,9 @@ import { ScreenshotCaptureOverlay } from "./components/ScreenshotCaptureOverlay"
 import { KMLExportModal } from "./utils/kmlExportModal";
 import { idbClearProject, idbCleanupExpiredScreenshots, idbLoadAllScreenshots } from "./utils/idbScreenshotCache";
 import * as turf from "@turf/turf";
+import { oneMileAoiBufferCollection } from "./utils/reportBufferUtils";
+import { bessFeatureCategory } from "./utils/bessDistributionUtils";
+import { limitFeaturesForDisplay } from "./utils/electricalDistributionDisplayLimit";
 import mapboxgl from "mapbox-gl";
 import { analyticsService } from "@/services/analytics";
 import { auth } from "@/lib/firebase";
@@ -1494,6 +1497,16 @@ function ReportLayoutInner({
           "infra-distribution-1mi-point-labels",
           "infra-distribution-1mi-polygon-labels",
           "distribution-circle-1mi-line",
+          // Legacy BESS ids + category-suffixed ids (charging / discharging)
+          "infra-bess-distribution-1mi-line",
+          "infra-bess-distribution-1mi-fill",
+          "bess-distribution-circle-1mi-line",
+          "infra-bess-distribution-1mi-charging-line",
+          "infra-bess-distribution-1mi-charging-fill",
+          "infra-bess-distribution-1mi-discharging-line",
+          "infra-bess-distribution-1mi-discharging-fill",
+          "bess-distribution-circle-1mi-charging-line",
+          "bess-distribution-circle-1mi-discharging-line",
           "infra-transmission-5mi-line",
           "infra-transmission-5mi-labels",
           "transmission-circle-5mi-line",
@@ -1507,6 +1520,13 @@ function ReportLayoutInner({
           "service-territories-source",
           "infra-distribution-1mi",
           "distribution-circle-1mi",
+          // Legacy BESS ids + category-suffixed ids (charging / discharging)
+          "infra-bess-distribution-1mi",
+          "bess-distribution-circle-1mi",
+          "infra-bess-distribution-1mi-charging",
+          "infra-bess-distribution-1mi-discharging",
+          "bess-distribution-circle-1mi-charging",
+          "bess-distribution-circle-1mi-discharging",
           "infra-transmission-5mi",
           "transmission-circle-5mi",
           "infra-substations-5mi",
@@ -1882,14 +1902,17 @@ function ReportLayoutInner({
             electricalInfraData?.distribution_1mi &&
             !electricalData?.error
           ) {
-            features = electricalInfraData.distribution_1mi.features;
+            const { displayFeatures: distMapFeatures } = limitFeaturesForDisplay(
+              electricalInfraData.distribution_1mi.features || [],
+            );
+            features = distMapFeatures;
             useBuffer = true;
             bufferMiles = 1; // 1-mile buffer for distribution lines
 
             // Add source for distribution data
             mapInstance.addSource("infra-distribution-1mi", {
               type: "geojson",
-              data: electricalInfraData.distribution_1mi,
+              data: { type: "FeatureCollection", features: distMapFeatures },
             });
 
             // Line layer (≤ 1 mi) - color by hosting capacity
@@ -2092,26 +2115,110 @@ function ReportLayoutInner({
               },
             });
 
-            // Add 1-mile buffer circle
-            const aoiFC: GeoJSON.FeatureCollection = {
-              type: "FeatureCollection",
-              features: aoiFeatures,
-            };
-            const centerPt = turf.centerOfMass(aoiFC).geometry;
-            const circle1 = turf.circle(centerPt, 1, {
-              steps: 64,
-              units: "miles",
-            });
-
             mapInstance.addSource("distribution-circle-1mi", {
               type: "geojson",
-              data: { type: "FeatureCollection", features: [circle1] },
+              data: oneMileAoiBufferCollection(aoiFeatures),
             });
 
             mapInstance.addLayer({
               id: "distribution-circle-1mi-line",
               type: "line",
               source: "distribution-circle-1mi",
+              paint: {
+                "line-color": "#FF0000",
+                "line-width": 2.5,
+                "line-opacity": 0.8,
+                "line-dasharray": [5, 5],
+              },
+            });
+          }
+        } else if (
+          tabSection.tabConfig?.id === "distribution-bess-charging" ||
+          tabSection.tabConfig?.id === "distribution-bess-discharging"
+        ) {
+          const bessCategory =
+            tabSection.tabConfig?.id === "distribution-bess-charging"
+              ? "charging"
+              : "discharging";
+          const lineColor = bessCategory === "charging" ? "#16A34A" : "#DC2626";
+          if (
+            electricalInfraData?.bess_distribution_1mi &&
+            !electricalData?.error
+          ) {
+            const filteredFeatures = (
+              electricalInfraData.bess_distribution_1mi.features || []
+            ).filter((f: GeoJSON.Feature) => {
+              return (
+                bessFeatureCategory(f.properties as Record<string, unknown> | null) ===
+                bessCategory
+              );
+            });
+            const { displayFeatures: bessMapFeatures } =
+              limitFeaturesForDisplay(filteredFeatures);
+            features = bessMapFeatures;
+            useBuffer = true;
+            bufferMiles = 1;
+
+            const sourceId = `infra-bess-distribution-1mi-${bessCategory}`;
+            const filteredFc: GeoJSON.FeatureCollection = {
+              type: "FeatureCollection",
+              features: bessMapFeatures,
+            };
+
+            // Idempotent add: avoid "source already exists" on tab re-entry
+            for (const layerSuffix of ["-line", "-fill"] as const) {
+              const layerId = `${sourceId}${layerSuffix}`;
+              if (mapInstance.getLayer(layerId)) mapInstance.removeLayer(layerId);
+            }
+            if (mapInstance.getSource(sourceId)) mapInstance.removeSource(sourceId);
+
+            mapInstance.addSource(sourceId, {
+              type: "geojson",
+              data: filteredFc,
+            });
+
+            mapInstance.addLayer({
+              id: `${sourceId}-line`,
+              type: "line",
+              source: sourceId,
+              filter: ["in", ["geometry-type"], ["literal", ["LineString", "MultiLineString"]]],
+              paint: {
+                "line-color": lineColor,
+                "line-width": ["interpolate", ["linear"], ["zoom"], 5, 2, 10, 3, 15, 4],
+                "line-opacity": 1,
+              },
+            });
+            hoverCleanups.push(
+              attachHoverTooltip(mapInstance, `${sourceId}-line`)
+            );
+
+            mapInstance.addLayer({
+              id: `${sourceId}-fill`,
+              type: "line",
+              source: sourceId,
+              filter: ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]],
+              paint: {
+                "line-color": lineColor,
+                "line-width": ["interpolate", ["linear"], ["zoom"], 5, 2, 10, 3, 15, 4],
+                "line-opacity": 0.9,
+              },
+            });
+            hoverCleanups.push(
+              attachHoverTooltip(mapInstance, `${sourceId}-fill`)
+            );
+
+            const circleSourceId = `bess-distribution-circle-1mi-${bessCategory}`;
+            const circleLayerId = `${circleSourceId}-line`;
+            if (mapInstance.getLayer(circleLayerId)) mapInstance.removeLayer(circleLayerId);
+            if (mapInstance.getSource(circleSourceId)) mapInstance.removeSource(circleSourceId);
+            mapInstance.addSource(circleSourceId, {
+              type: "geojson",
+              data: oneMileAoiBufferCollection(aoiFeatures),
+            });
+            mapInstance.addLayer({
+              id: circleLayerId,
+              type: "line",
+              source: circleSourceId,
               paint: {
                 "line-color": "#FF0000",
                 "line-width": 2.5,

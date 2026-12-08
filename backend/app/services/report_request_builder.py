@@ -388,6 +388,13 @@ def _normalize_permitting_payload(data: Any) -> Optional[Dict[str, Any]]:
     return out
 
 
+def _geojson_feature_count(src: dict, key: str) -> int:
+    val = src.get(key) if isinstance(src, dict) else None
+    if isinstance(val, dict) and isinstance(val.get("features"), list):
+        return len(val["features"])
+    return 0
+
+
 def _normalize_electrical_payload(data: Any) -> Optional[Dict[str, Any]]:
     """Normalize electrical payload from map-view format to PDF model format."""
     if not isinstance(data, dict):
@@ -395,6 +402,11 @@ def _normalize_electrical_payload(data: Any) -> Optional[Dict[str, Any]]:
     src = data.get("electricalInfrastructureData") if isinstance(data.get("electricalInfrastructureData"), dict) else data
     service_territories = _extract_props_list(src, "service_territories")
     distribution_lines = _extract_props_list(src, "distribution_1mi", "distribution_2mi", "distribution_5mi")
+    if not distribution_lines and isinstance(src.get("distribution_lines"), list):
+        distribution_lines = [r for r in src.get("distribution_lines") if isinstance(r, dict)]
+    bess_distribution_lines = _extract_props_list(src, "bess_distribution_1mi")
+    if not bess_distribution_lines and isinstance(src.get("bess_distribution_lines"), list):
+        bess_distribution_lines = [r for r in src.get("bess_distribution_lines") if isinstance(r, dict)]
     transmission_lines = _extract_props_list(src, "transmission_2mi", "transmission_5mi", "transmission_10mi")
     substations = _extract_props_list(src, "substations_5mi")
     qraw = src.get("interconnection_queue") if isinstance(src.get("interconnection_queue"), list) else []
@@ -421,18 +433,26 @@ def _normalize_electrical_payload(data: Any) -> Optional[Dict[str, Any]]:
         if "feeder_id" in row and row.get("feeder_id") is not None:
             row["feeder_id"] = _to_str(row.get("feeder_id"))
 
+    for row in bess_distribution_lines:
+        if isinstance(row, dict) and row.get("feeder_id") is not None:
+            row["feeder_id"] = _to_str(row.get("feeder_id"))
+
     return {
         "county": county,
         "state": state,
         "service_territories": service_territories or None,
         "electricity_price_data": electricity_price_data,
         "distribution_lines": distribution_lines or None,
+        "bess_distribution_lines": bess_distribution_lines or None,
         "transmission_lines": transmission_lines or None,
         "substations": substations or None,
         "interconnection_queue": queue or None,
         "analysis_summary": _to_str(src.get("analysis_summary") or ""),
         "total_service_territories": len(service_territories),
-        "total_distribution_lines": len(distribution_lines),
+        "total_distribution_lines": _geojson_feature_count(src, "distribution_1mi")
+        or len(distribution_lines),
+        "total_bess_distribution_lines": _geojson_feature_count(src, "bess_distribution_1mi")
+        or len(bess_distribution_lines),
         "total_transmission_lines": len(transmission_lines),
         "total_substations": len(substations),
     }
@@ -1481,6 +1501,37 @@ def build_report_request(
                 )
                 if isinstance(data, dict) and isinstance(data.get("distributionLinesScreenshot"), str):
                     section_dict["distributionLinesScreenshot"] = _resolve_screenshot_to_base64(data.get("distributionLinesScreenshot"))
+                section_dict["bessDistributionChargingScreenshot"] = _pick_screenshot(
+                    screenshots,
+                    "distribution-bess-charging",
+                    "electrical-distribution-bess-charging",
+                    "distribution-bess",
+                    "electrical-distribution-bess",
+                )
+                section_dict["bessDistributionDischargingScreenshot"] = _pick_screenshot(
+                    screenshots,
+                    "distribution-bess-discharging",
+                    "electrical-distribution-bess-discharging",
+                )
+                section_dict["bessDistributionLinesScreenshot"] = _pick_screenshot(
+                    screenshots,
+                    "distribution-bess-charging",
+                    "distribution-bess-discharging",
+                    "distribution-bess",
+                    "electrical-distribution-bess",
+                )
+                if isinstance(data, dict) and isinstance(data.get("bessDistributionChargingScreenshot"), str):
+                    section_dict["bessDistributionChargingScreenshot"] = _resolve_screenshot_to_base64(
+                        data.get("bessDistributionChargingScreenshot")
+                    )
+                if isinstance(data, dict) and isinstance(data.get("bessDistributionDischargingScreenshot"), str):
+                    section_dict["bessDistributionDischargingScreenshot"] = _resolve_screenshot_to_base64(
+                        data.get("bessDistributionDischargingScreenshot")
+                    )
+                if isinstance(data, dict) and isinstance(data.get("bessDistributionLinesScreenshot"), str):
+                    section_dict["bessDistributionLinesScreenshot"] = _resolve_screenshot_to_base64(
+                        data.get("bessDistributionLinesScreenshot")
+                    )
                 section_dict["transmissionLinesScreenshot"] = _pick_screenshot(
                     screenshots, "transmission", "electrical-transmission"
                 )

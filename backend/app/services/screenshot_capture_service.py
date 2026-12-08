@@ -69,6 +69,8 @@ SIMPLE_SECTION_KEYS: Dict[str, str] = {
 TABBED_SCREENSHOT_KEYS: List[Tuple[str, str, str]] = [
     ("electrical", "service-territory", "service-territory"),
     ("electrical", "distribution", "distribution"),
+    ("electrical", "distribution-bess-charging", "distribution-bess-charging"),
+    ("electrical", "distribution-bess-discharging", "distribution-bess-discharging"),
     ("electrical", "transmission", "transmission"),
     ("electrical", "substations", "substations"),
     ("environmental_due_diligence", "federal-wetlands", "federal-wetlands"),

@@ -174,16 +174,64 @@ def _us_map_nodes() -> List[MapLayerCatalogNode]:
                     layerStateKeys=["transmissionLines"],
                 ),
                 MapLayerCatalogNode(
+                    id="distributionLinesGroup",
+                    title="Distribution Lines",
+                    category="Infrastructure",
+                    hideCheckbox=True,
+                    tooltip="Solar hosting-capacity lines and BESS charging/discharging lines.",
+                    children=[
+                        MapLayerCatalogNode(
+                            id="distributionLines",
+                            title="SOLAR",
+                            category="Infrastructure",
+                            layerStateKeys=["distributionLines"],
+                            legendItems=[
+                                MapLayerLegendItem(
+                                    label="Hosting Capacity > 0 kW", color="#00FF00"
+                                ),
+                                MapLayerLegendItem(
+                                    label="Hosting Capacity <= 0 kW", color="#FF0000"
+                                ),
+                            ],
+                            dataSource="Distribution Lines from EIA",
+                        ),
+                        MapLayerCatalogNode(
+                            id="bessDistribution",
+                            title="BESS",
+                            category="Infrastructure",
+                            hideCheckbox=True,
+                            tooltip="Charging and discharging distribution lines for BESS siting.",
+                            dataSource="EPSA",
+                            children=[
+                                MapLayerCatalogNode(
+                                    id="bessDistributionLineCharging",
+                                    title="Charging",
+                                    category="Infrastructure",
+                                    layerStateKeys=["bessDistributionLineCharging"],
+                                    legendItems=[
+                                        MapLayerLegendItem(label="Charging", color="#16A34A"),
+                                    ],
+                                    dataSource="EPSA",
+                                ),
+                                MapLayerCatalogNode(
+                                    id="bessDistributionLineDischarging",
+                                    title="Discharging",
+                                    category="Infrastructure",
+                                    layerStateKeys=["bessDistributionLineDischarging"],
+                                    legendItems=[
+                                        MapLayerLegendItem(label="Discharging", color="#DC2626"),
+                                    ],
+                                    dataSource="EPSA",
+                                ),
+                            ],
+                        ),
+                    ],
+                ),
+                MapLayerCatalogNode(
                     id="substations",
                     title="Substations",
                     category="Infrastructure",
                     layerStateKeys=["substations"],
-                ),
-                MapLayerCatalogNode(
-                    id="distributionLines",
-                    title="Distribution Lines",
-                    category="Infrastructure",
-                    layerStateKeys=["distributionLines"],
                 ),
             ],
         ),

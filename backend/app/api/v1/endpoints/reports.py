@@ -1304,6 +1304,8 @@ _SIMPLE_SCREENSHOT_KEYS = {
 _TABBED_SCREENSHOT_KEYS = [
     ("electrical", "service-territory", "service-territory"),
     ("electrical", "distribution", "distribution"),
+    ("electrical", "distribution-bess-charging", "distribution-bess-charging"),
+    ("electrical", "distribution-bess-discharging", "distribution-bess-discharging"),
     ("electrical", "transmission", "transmission"),
     ("electrical", "substations", "substations"),
     ("environmental_due_diligence", "federal-wetlands", "federal-wetlands"),
@@ -1468,7 +1470,23 @@ def get_job_section(
             from app.services.datacenter_map_images import enrich_existing_datacenters_section
 
             section_data = enrich_existing_datacenters_section(section_data)
-        return {"data": section_data, "screenshot_url": None, "screenshots": {}}
+        screenshot_url = None
+        screenshots_dict: dict = {}
+        manifest_path = f"projects/{project_id}/reports/{job_id}/manifest.json"
+        try:
+            manifest_bytes = storage_service.get_file_by_path(manifest_path)
+            manifest = json.loads(manifest_bytes.decode("utf-8"))
+            ss_paths = manifest.get("screenshots") or {}
+            screenshot_url, screenshots_dict = _resolve_section_screenshots_from_paths(
+                ss_paths, section_id
+            )
+        except Exception:
+            pass
+        return {
+            "data": section_data,
+            "screenshot_url": screenshot_url,
+            "screenshots": screenshots_dict,
+        }
     except Exception:
         pass  # Chunk not found — fall through to full JSON extraction
 

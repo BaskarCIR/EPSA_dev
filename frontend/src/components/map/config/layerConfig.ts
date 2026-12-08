@@ -1,5 +1,22 @@
 import { LayerConfig } from '../types';
 import { GEOSERVER_BASE_URL as GEOSERVER_URL } from '@/lib/geoserver';
+
+const buildBessDistributionLineWmsTiles = (cqlFilter: string) => [
+  `${GEOSERVER_URL}/wms?`
+  + 'SERVICE=WMS'
+  + '&VERSION=1.1.1'
+  + '&REQUEST=GetMap'
+  + '&FORMAT=image%2Fpng'
+  + '&TRANSPARENT=true'
+  + '&STYLES='
+  + '&LAYERS=epsa:us_bess_distribution_line'
+  + `&CQL_FILTER=${encodeURIComponent(cqlFilter)}`
+  + '&WIDTH=512'
+  + '&HEIGHT=512'
+  + '&SRS=EPSG:3857'
+  + '&BBOX={bbox-epsg-3857}',
+];
+
 const buildWfsGeoJsonUrl = (wfsBaseUrl: string, typeName: string) => {
   const baseUrl = wfsBaseUrl.split('?')[0];
   // Consider &srsName=EPSG:3857 if GeoServer can output GeoJSON in Web Mercator directly for better Mapbox performance
@@ -1263,6 +1280,50 @@ archaeologicalPlaces: {
         id: 'retail-territories-layer',
         type: 'raster',
         source: 'retailServiceTerritories',
+      }
+    ]
+  },
+  bessDistributionLineCharging: {
+    id: 'bess-distribution-line-charging',
+    source: {
+      type: 'raster',
+      tiles: buildBessDistributionLineWmsTiles("category='charging'"),
+      tileSize: 512,
+      minzoom: 12,
+      maxzoom: 18,
+      attribution: 'BESS Distribution Lines (Charging) © EPSA'
+    },
+    layers: [
+      {
+        id: 'bess-distribution-line-charging-layer',
+        type: 'raster',
+        source: 'bess-distribution-line-charging',
+        minzoom: 12,
+        paint: {
+          'raster-opacity': 1
+        }
+      }
+    ]
+  },
+  bessDistributionLineDischarging: {
+    id: 'bess-distribution-line-discharging',
+    source: {
+      type: 'raster',
+      tiles: buildBessDistributionLineWmsTiles("category='discharging'"),
+      tileSize: 512,
+      minzoom: 12,
+      maxzoom: 18,
+      attribution: 'BESS Distribution Lines (Discharging) © EPSA'
+    },
+    layers: [
+      {
+        id: 'bess-distribution-line-discharging-layer',
+        type: 'raster',
+        source: 'bess-distribution-line-discharging',
+        minzoom: 12,
+        paint: {
+          'raster-opacity': 1
+        }
       }
     ]
   },

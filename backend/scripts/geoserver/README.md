@@ -67,6 +67,38 @@ The old single-band layer `epsa:ASCE722_Wind_RC_II_MRI700_Vmph` and
   reachable GeoServer, or `ASCE_WIND_RASTER_PATH` to the 4-band `ASCE722_Wind_RC_I-IV_Vmph_3857.tif`: wind
   speeds and the wind zone map then come from the file when GeoServer cannot be reached.
 
+# BESS distribution lines (`epsa:us_bess_distribution_line`)
+
+Partitioned PostGIS table `public.us_bess_distribution_line` (parent + utility child tables).
+Columns used on the map: `category` (`charging` / `discharging`), `sub_category`, `owner_name`, `geom` (EPSG:4326).
+
+The default SLD uses **line strokes only** (polygon fill opacity 0). National Grid and similar utilities publish feeder geometry as lines or narrow corridors; semi-transparent polygon fill produced jagged green “broken polygon” artifacts on the map.
+
+## Publish the layer
+
+1. GeoServer: existing PostGIS store → **Add layer** → `us_bess_distribution_line`.
+2. **Data** tab: declared SRS **EPSG:4326**, handling **Force declared**, compute native + lat/lon bounding boxes.
+3. Styles → **Add new style** in workspace `epsa`:
+   - Name: `us_bess_distribution_line` (optional for default-style workflow; file is [`us_bess_distribution_line.sld`](us_bess_distribution_line.sld)).
+4. Layers → `epsa:us_bess_distribution_line` → **Publishing** → set **`us_bess_distribution_line`** as the **default style** → Save.
+5. Enable **CQL** for the layer (default for PostGIS).
+
+## How EPSA requests tiles
+
+The map uses **WMS GetMap** with an **empty** `STYLES=` (layer default style), zoom **12+**, and:
+
+```
+LAYERS=epsa:us_bess_distribution_line
+CQL_FILTER=category='charging'   (Charging checkbox)
+CQL_FILTER=category='discharging' (Discharging checkbox)
+```
+
+If tiles return `No such style: …`, the layer has no default style: complete step 4 above. The app does **not** pass `STYLES=us_bess_distribution_line` in the URL anymore.
+
+## Check
+
+Layer preview at zoom 12+ in NY/Northeast; network tab should return PNG, not XML `ServiceException`.
+
 # Flood Hazard Zones style (`epsa:floodland`)
 
 [`floodland.sld`](floodland.sld) styles the FEMA flood hazard layer with eight polygon-fill rules (0.6 opacity):

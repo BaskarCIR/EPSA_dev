@@ -15,6 +15,7 @@ import {
   ZoningApiData,
   ZoningFeature,
 } from "../types/reportSectionTypes";
+import { ELECTRICAL_DISTRIBUTION_DISPLAY_LIMIT } from "./electricalDistributionDisplayLimit";
 
 export interface ReportGenerationRequest {
   projectNo: string;
@@ -716,35 +717,25 @@ export async function generateReport(
             })),
           distribution_lines: (() => {
             const features = (electricalInfraData.distribution_1mi?.features || [])
-              .filter((f: any) => f && f.properties);
-            // Deduplicate by feeder_id (when present) keeping the closest segment; include items without feeder_id
-            const deduped: any[] = features.reduce((unique: any[], current: any) => {
-              const feederId = current.properties?.feeder_id;
-              const distance = current.properties?.distance_from_edge;
-              // If no feeder_id, include as-is (cannot dedupe reliably)
-              if (!feederId) {
-                unique.push(current);
-                return unique;
-              }
-              const existingIndex = unique.findIndex(
-                (f: any) => f.properties?.feeder_id === feederId
-              );
-              if (existingIndex === -1) {
-                unique.push(current);
-              } else {
-                // Prefer the one with smaller distance if available
-                const existingDist = unique[existingIndex].properties?.distance_from_edge ?? Number.POSITIVE_INFINITY;
-                const currentDist = distance ?? Number.POSITIVE_INFINITY;
-                if (currentDist < existingDist) {
-                  unique[existingIndex] = current;
-                }
-              }
-              return unique;
-            }, []);
-            return deduped.map((feature: any) => ({
-              // accepting all properties
-              ...feature.properties,
-            }));
+              .filter((f: any) => f && f.properties)
+              .sort((a: any, b: any) => {
+                const da = Number(a.properties?.distance_from_edge ?? Number.POSITIVE_INFINITY);
+                const db = Number(b.properties?.distance_from_edge ?? Number.POSITIVE_INFINITY);
+                return da - db;
+              });
+            return features
+              .slice(0, ELECTRICAL_DISTRIBUTION_DISPLAY_LIMIT)
+              .map((feature: any) => ({ ...feature.properties }));
+          })(),
+          bess_distribution_lines: (() => {
+            const features = (electricalInfraData.bess_distribution_1mi?.features || [])
+              .filter((f: any) => f && f.properties)
+              .sort((a: any, b: any) => {
+                const da = Number(a.properties?.distance_from_edge ?? Number.POSITIVE_INFINITY);
+                const db = Number(b.properties?.distance_from_edge ?? Number.POSITIVE_INFINITY);
+                return da - db;
+              });
+            return features.map((feature: any) => ({ ...feature.properties }));
           })(),
 
           transmission_lines: (
@@ -784,11 +775,13 @@ export async function generateReport(
               service_type: iq.service_type,
             })) || [],
           analysis_summary:
-            "Electrical infrastructure analysis includes service territories, distribution lines, transmission lines, and substations within the project vicinity.",
+            "Electrical infrastructure analysis includes service territories, solar and BESS distribution lines, transmission lines, and substations within the project vicinity.",
           total_service_territories:
             electricalInfraData.service_territories?.features?.length || 0,
           total_distribution_lines:
             electricalInfraData.distribution_1mi?.features?.length || 0,
+          total_bess_distribution_lines:
+            electricalInfraData.bess_distribution_1mi?.features?.length || 0,
           total_transmission_lines:
             electricalInfraData.transmission_5mi?.features?.length || 0,
           total_substations:
@@ -797,6 +790,13 @@ export async function generateReport(
         // Send individual screenshots for each electrical infrastructure subsection
         serviceTerritoriesScreenshot: screenshots["service-territory"],
         distributionLinesScreenshot: screenshots["distribution"],
+        bessDistributionChargingScreenshot:
+          screenshots["distribution-bess-charging"] || screenshots["distribution-bess"],
+        bessDistributionDischargingScreenshot: screenshots["distribution-bess-discharging"],
+        bessDistributionLinesScreenshot:
+          screenshots["distribution-bess-charging"] ||
+          screenshots["distribution-bess-discharging"] ||
+          screenshots["distribution-bess"],
         transmissionLinesScreenshot: screenshots["transmission"],
         substationsScreenshot: screenshots["substations"],
         // Keep the main screenshot for backwards compatibility

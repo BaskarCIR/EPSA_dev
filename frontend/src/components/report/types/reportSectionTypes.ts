@@ -776,6 +776,9 @@ export interface ElectricalInfrastructureApiData {
   distribution_1mi?: {
     features: Feature<DistributionLineProperties>[];
   };
+  bess_distribution_1mi?: {
+    features: Feature<DistributionLineProperties>[];
+  };
   distribution_2mi?: {
     features: Feature<DistributionLineProperties>[];
   };

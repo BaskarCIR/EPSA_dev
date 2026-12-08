@@ -318,9 +318,11 @@ class TestSimpleSectionKeys:
 class TestTabbedScreenshotKeys:
     """Ensure tabbed sections have complete tab registrations."""
 
-    def test_electrical_has_four_tabs(self):
+    def test_electrical_has_six_infra_tabs(self):
         tabs = [t for s, t, _ in TABBED_SCREENSHOT_KEYS if s == "electrical"]
-        assert len(tabs) == 4
+        assert len(tabs) == 6
+        assert "distribution-bess-charging" in tabs
+        assert "distribution-bess-discharging" in tabs
 
     def test_env_due_diligence_has_eleven_tabs(self):
         tabs = [t for s, t, _ in TABBED_SCREENSHOT_KEYS if s == "environmental_due_diligence"]
