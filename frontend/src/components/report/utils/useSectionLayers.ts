@@ -1011,6 +1011,13 @@ export const useSectionLayers = ({
             hasData = true;
           }
         });
+      } else if (tabId === 'state-opportunity-zones' && data?.stateOpportunityZones?.features) {
+        data.stateOpportunityZones.features.forEach((feature: any) => {
+          if (feature.geometry) {
+            addFeatureToBounds(feature, bounds);
+            hasData = true;
+          }
+        });
       }
     } else if (sectionId === 'power_plants') {
       // Fit to buffer radius if provided, else to plant points
@@ -3929,6 +3936,60 @@ export const useSectionLayers = ({
             paint: {
               'line-color': ['get', 'strokeColor'],
               'line-width': ['get', 'strokeWidth']
+            }
+          });
+        }
+        break;
+
+      case 'state-opportunity-zones':
+        const stateOzFC = data.stateOpportunityZones?.features || [];
+        if (stateOzFC.length > 0) {
+          const processedFeatures = stateOzFC.map((feature: any) => ({
+            ...feature,
+            properties: {
+              ...feature.properties,
+              fillColor: feature.properties?.fillColor || "#6DE1D2",
+              fillOpacity: feature.properties?.fillOpacity ?? 0.5,
+              strokeColor: feature.properties?.strokeColor || "#096B68",
+              strokeWidth: feature.properties?.strokeWidth ?? 2,
+            },
+          }));
+
+          mapInstance.addSource('financial-incentives-source', {
+            type: 'geojson',
+            data: { type: 'FeatureCollection', features: processedFeatures }
+          });
+
+          mapInstance.addLayer({
+            id: 'financial-incentives-fill',
+            type: 'fill',
+            source: 'financial-incentives-source',
+            paint: {
+              'fill-color': ['get', 'fillColor'],
+              'fill-opacity': ['get', 'fillOpacity']
+            }
+          });
+
+          mapInstance.addLayer({
+            id: 'financial-incentives-outline',
+            type: 'line',
+            source: 'financial-incentives-source',
+            paint: {
+              'line-color': ['get', 'strokeColor'],
+              'line-width': ['get', 'strokeWidth']
+            }
+          });
+
+          mapInstance.addLayer({
+            id: 'financial-incentives-points',
+            type: 'circle',
+            source: 'financial-incentives-source',
+            paint: {
+              'circle-radius': 6,
+              'circle-color': ['get', 'fillColor'],
+              'circle-opacity': ['get', 'fillOpacity'],
+              'circle-stroke-color': ['get', 'strokeColor'],
+              'circle-stroke-width': ['get', 'strokeWidth']
             }
           });
         }

@@ -14,7 +14,7 @@ import {
   setConstraintMapLayersVisible,
 } from './constraintMapTeardown';
 import { analyticsService } from '@/services/analytics';
-import { api } from '@/lib/api';
+import { API_BASE_URL, api } from '@/lib/api';
 import { getAOIFeatures } from '@/utils/fileUploadHandler';
 import { idbDeleteScreenshot, idbClearProject } from '../report/utils/idbScreenshotCache';
 import { useReportStore } from '@/stores/reportStore';
@@ -1572,7 +1572,7 @@ const GeneratedReportPanel: React.FC<GeneratedReportPanelProps> = ({
         project_id: projectId,
       };
 
-      const baseUrl = import.meta.env.VITE_API_BASE_URL;
+      const baseUrl = API_BASE_URL.replace(/\/$/, '');
       const { auth } = await import('@/lib/firebase');
       const token = await auth.currentUser?.getIdToken();
       
@@ -1637,71 +1637,71 @@ const GeneratedReportPanel: React.FC<GeneratedReportPanelProps> = ({
         
         // Keep the last potentially incomplete line in buffer
         buffer = lines.pop() || '';
-        
+
         for (const line of lines) {
           if (isStreamStale()) return;
-          if (line.startsWith('data: ')) {
-            try {
-              const data = JSON.parse(line.slice(6));
-              if (isStreamStale()) return;
-              
-              // Check if message indicates cache usage
-              const message = (data.message || '').toLowerCase();
-              if (message.includes('cached') || message.includes('served from cache')) {
-                isFromCache = true;
-              }
-              
-              // Update constraint statuses if provided
-              if (data.constraintStatuses) {
-                setConstraintStatuses(data.constraintStatuses);
-              }
-              
-              // Update progress with better error detection
-              setGenerationProgress({
-                progress: data.progress || 0,
-                step: data.step || '',
-                message: data.message || ''
-              });
+          if (!line.startsWith('data: ')) continue;
 
-              // Handle individual constraint completion
-              if (data.status === 'constraint_completed' && data.constraintGeoJSON && data.constraintType) {
-                console.log(`Constraint ${data.constraintType} completed with ${data.constraintGeoJSON.features?.length || 0} features`);
-                
-                // Add constraint to map immediately
-                addConstraintLayerToMap(data.constraintType, data.constraintGeoJSON);
-                
-                // Store completed constraint
-                setCompletedConstraints(prev => ({
-                  ...prev,
-                  [data.constraintType]: data.constraintGeoJSON
-                }));
-                
-                toast.success(`${data.constraintType} constraints generated`);
-              }
+          let data: any;
+          try {
+            data = JSON.parse(line.slice(6));
+          } catch (parseError) {
+            console.warn('Failed to parse SSE data:', line, parseError);
+            continue;
+          }
+          if (isStreamStale()) return;
 
-              // Handle constraint failure
-              if (data.status === 'constraint_failed' && data.constraintType) {
-                console.warn(`Constraint ${data.constraintType} failed:`, data.message);
-                toast.error(`Failed to generate ${data.constraintType}`);
-              }
+          // Check if message indicates cache usage
+          const message = (data.message || '').toLowerCase();
+          if (message.includes('cached') || message.includes('served from cache')) {
+            isFromCache = true;
+          }
 
-              // Handle final result
-              if (data.status === 'success' && data.geojson) {
-                finalResult = data;
-                console.log('Final result received, features count:', data.geojson.features?.length || 0);
-              } else if (data.status === 'error') {
-                throw new Error(data.message || 'Failed to generate constraint map');
-              }
-              
-              // Check for stalled progress
-              if (Date.now() - lastProgressTime > progressTimeout) {
-                throw new Error('Generation timed out - no progress for 5 minutes');
-              }
-              
-            } catch (e) {
-              console.warn('Failed to parse SSE data:', line, e);
-              // Don't throw here - some lines might be incomplete
-            }
+          // Update constraint statuses if provided
+          if (data.constraintStatuses) {
+            setConstraintStatuses(data.constraintStatuses);
+          }
+
+          // Update progress with better error detection
+          setGenerationProgress({
+            progress: data.progress || 0,
+            step: data.step || '',
+            message: data.message || ''
+          });
+
+          // Handle individual constraint completion
+          if (data.status === 'constraint_completed' && data.constraintGeoJSON && data.constraintType) {
+            console.log(`Constraint ${data.constraintType} completed with ${data.constraintGeoJSON.features?.length || 0} features`);
+
+            // Add constraint to map immediately
+            addConstraintLayerToMap(data.constraintType, data.constraintGeoJSON);
+
+            // Store completed constraint
+            setCompletedConstraints(prev => ({
+              ...prev,
+              [data.constraintType]: data.constraintGeoJSON
+            }));
+
+            toast.success(`${data.constraintType} constraints generated`);
+          }
+
+          // Handle individual constraint failure
+          if (data.status === 'constraint_failed' && data.constraintType) {
+            console.warn(`Constraint ${data.constraintType} failed:`, data.message);
+            toast.error(data.message || `Failed to generate ${data.constraintType}`);
+          }
+
+          // Handle final result or a fatal stream error
+          if (data.status === 'success' && data.geojson) {
+            finalResult = data;
+            console.log('Final result received, features count:', data.geojson.features?.length || 0);
+          } else if (data.status === 'error') {
+            throw new Error(data.message || 'Failed to generate constraint map');
+          }
+
+          // Check for stalled progress
+          if (Date.now() - lastProgressTime > progressTimeout) {
+            throw new Error('Generation timed out - no progress for 5 minutes');
           }
         }
       }
@@ -2074,7 +2074,7 @@ const GeneratedReportPanel: React.FC<GeneratedReportPanelProps> = ({
         } else if (error.message.includes('memory') || error.message.includes('too large')) {
           errorMessage = 'Area too large to process. Please try with a smaller area.';
         } else {
-          errorMessage = 'Failed to generate constraint map. Please try again.';
+          errorMessage = error.message || 'Failed to generate constraint map. Please try again.';
         }
       }
       

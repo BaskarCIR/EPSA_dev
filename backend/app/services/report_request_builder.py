@@ -808,6 +808,27 @@ def _opportunity_zones_payload(src: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def _state_opportunity_zones_payload(src: Dict[str, Any]) -> Dict[str, Any]:
+    """Preserve state-zone rows for the PDF analysis and feature count."""
+    data = src.get("stateOpportunityZonesData") if isinstance(src, dict) else None
+    if isinstance(data, dict):
+        return {"stateOpportunityZonesData": data}
+
+    fc = src.get("stateOpportunityZones") if isinstance(src, dict) else None
+    features = fc.get("features") if isinstance(fc, dict) else None
+    if not isinstance(features, list):
+        return {}
+
+    rows = []
+    for feature in features:
+        properties = feature.get("properties") if isinstance(feature, dict) else None
+        if isinstance(properties, dict):
+            rows.append({**properties, "geometry_type": (feature.get("geometry") or {}).get("type", "Unknown")})
+    if not rows:
+        return {}
+    return {"stateOpportunityZonesData": {"features": rows, "tableData": rows}}
+
+
 def _normalize_financial_payload(data: Any) -> Dict[str, Any]:
     """Normalize financial incentives payload to list rows + screenshots."""
     if not isinstance(data, dict):
@@ -820,11 +841,13 @@ def _normalize_financial_payload(data: Any) -> Dict[str, Any]:
         rows = [r for r in data.get("financialIncentivesData", []) if isinstance(r, dict)]
         payload = {"financialIncentivesData": rows}
         payload.update(_opportunity_zones_payload(src))
+        payload.update(_state_opportunity_zones_payload(src))
         return payload
     if isinstance(data.get("tableData"), list):
         rows = [r for r in data.get("tableData", []) if isinstance(r, dict)]
         payload = {"financialIncentivesData": rows}
         payload.update(_opportunity_zones_payload(src))
+        payload.update(_state_opportunity_zones_payload(src))
         return payload
 
     rows: List[Dict[str, Any]] = []
@@ -863,6 +886,7 @@ def _normalize_financial_payload(data: Any) -> Dict[str, Any]:
                     )
     payload = {"financialIncentivesData": rows}
     payload.update(_opportunity_zones_payload(src))
+    payload.update(_state_opportunity_zones_payload(src))
     return payload
 
 
@@ -1950,6 +1974,16 @@ def build_report_request(
             )
             if isinstance(data, dict) and isinstance(data.get("opportunityZonesScreenshot"), str):
                 section_dict["opportunityZonesScreenshot"] = _resolve_screenshot_to_base64(data.get("opportunityZonesScreenshot"))
+            section_dict["stateOpportunityZonesScreenshot"] = _pick_screenshot(
+                screenshots,
+                "state-opportunity-zones",
+                "financial_incentives_state_opportunity_zones",
+                "financial-incentives-state-opportunity-zones",
+            )
+            if isinstance(data, dict) and isinstance(data.get("stateOpportunityZonesScreenshot"), str):
+                section_dict["stateOpportunityZonesScreenshot"] = _resolve_screenshot_to_base64(
+                    data.get("stateOpportunityZonesScreenshot")
+                )
         elif section_name == "hurricanes" and isinstance(data, dict):
             section_dict.update(_normalize_hurricane_payload(data))
         elif section_name == "permitting" and data is not None:

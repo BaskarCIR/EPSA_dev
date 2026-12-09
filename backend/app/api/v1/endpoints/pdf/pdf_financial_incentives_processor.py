@@ -17,6 +17,7 @@ import base64
 import re
 from typing import List, Optional, Any
 from io import BytesIO
+from xml.sax.saxutils import escape
 from reportlab.lib.units import inch
 from reportlab.lib.pagesizes import letter
 from reportlab.platypus import Flowable, KeepTogether, Paragraph, Spacer, Table, TableStyle, Image, PageBreakIfNotEmpty
@@ -48,6 +49,90 @@ def clean_asterisks(text: str) -> str:
     # Remove any remaining single asterisks
     cleaned = cleaned.replace('*', '')
     return cleaned
+
+
+def state_opportunity_zone_summary(features: Any) -> str:
+    """Describe the project relationship to mapped state-zone locations."""
+    if not isinstance(features, list) or not features:
+        return "No State Opportunity Zone designation was identified for the project area."
+
+    rows = [feature for feature in features if isinstance(feature, dict)]
+    intersecting = [row for row in rows if row.get("project_relationship") == "intersects"]
+    nearby = [row for row in rows if row.get("project_relationship") == "within_one_mile"]
+    if intersecting:
+        relevant_rows = intersecting
+        relation = "intersects"
+    elif nearby:
+        relevant_rows = nearby
+        relation = "is within one mile of"
+    else:
+        relevant_rows = rows
+        relation = "intersects or lies within one mile of"
+
+    locations = []
+    for row in relevant_rows:
+        tract = str(row.get("census_tract") or "").strip()
+        county = str(row.get("county") or "").strip()
+        state = str(row.get("state") or "").strip()
+        if tract and not tract.lower().startswith("census tract"):
+            tract = f"Census Tract {tract}"
+        if county and not county.lower().endswith("county"):
+            county = f"{county} County"
+        location = ", ".join(part for part in (tract, county, state) if part)
+        if location and location not in locations:
+            locations.append(location)
+
+    location_text = f" in {'; '.join(locations)}" if locations else ""
+    return (
+        f"The project area {relation} a designated State Opportunity Zone"
+        f"{location_text}."
+    )
+
+
+def cdfi_opportunity_zone_conclusion(section: Any) -> str:
+    """Build the CDFI export conclusion and emphasize the qualifying census tract."""
+    data = section.opportunityZonesData or {}
+    opportunity_zones = data.get("opportunityZones") or {}
+    rows = data.get("tableData") or opportunity_zones.get("features") or []
+    names = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        name = str(row.get("name") or row.get("layer_name") or "").strip()
+        if not name or name == "-":
+            continue
+        if re.fullmatch(r"\d+(?:\.\d+)?", name):
+            name = f"Census Tract {name}"
+        if name not in names:
+            names.append(name)
+
+    qualified_rows = [
+        row for row in (section.financialIncentivesData or [])
+        if row.layer_type == "Opportunity Zones"
+    ]
+    if not names:
+        names = [
+            row.layer_name for row in qualified_rows
+            if row.layer_name and row.layer_name != "-"
+        ]
+    if not names and not qualified_rows:
+        return (
+            "According to the CDFI Opportunity Zones analysis, the proposed site is not located within "
+            "a designated Opportunity Zone. The site may still qualify for other financial incentives."
+        )
+    if not names:
+        return (
+            "<font name='AvenirNext-Bold'>The subject location falls within a designated "
+            "Opportunity Zone and thus qualifies for the New Markets Tax Credit.</font>"
+        )
+
+    tract_text = " and ".join(escape(name) for name in names)
+    return (
+        "<font name='AvenirNext-Bold'>"
+        f"The subject location falls within {tract_text} and thus qualifies for "
+        "the New Markets Tax Credit.</font>"
+    )
+
 
 class FinancialIncentivesProcessor(BasePDFProcessor):
     """Processes Financial Incentives section with numbered subsections"""
@@ -374,29 +459,64 @@ class FinancialIncentivesProcessor(BasePDFProcessor):
                 financial_content.append(figure_caption)
                 financial_content.append(Spacer(1, 0.15*inch))
         
-        # Add dynamic analysis conclusion for Opportunity Zones
-        if section.financialIncentivesData and len(section.financialIncentivesData) > 0:
-            # Get opportunity zones intersections
-            oz_data = [f for f in section.financialIncentivesData if f.layer_type == "Opportunity Zones"]
-            
-            if oz_data:
-                oz_conclusion = (
-                    "According to the CDFI Opportunity Zones analysis, the proposed site is located within "
-                    "a designated Opportunity Zone. This may qualify the project for preferential tax treatment "
-                    "under the Opportunity Zones program, subject to meeting all program requirements."
-                )
-            else:
-                oz_conclusion = (
-                    "According to the CDFI Opportunity Zones analysis, the proposed site is not located within "
-                    "a designated Opportunity Zone. The site may still qualify for other financial incentives."
-                )
-        else:
-            oz_conclusion = (
-                "According to the CDFI Opportunity Zones analysis, the proposed site is not located within "
-                "a designated Opportunity Zone. The site may still qualify for other financial incentives."
+        oz_conclusion = cdfi_opportunity_zone_conclusion(section)
+        financial_content.append(Paragraph(oz_conclusion, self.content_style))
+
+        # SUBSECTION 4: STATE OPPORTUNITY ZONES
+        subsection_title_4 = self.add_numbered_subsection("State Opportunity Zones")
+        subsection_paragraph_4 = Paragraph(subsection_title_4, self.subsection_style)
+        subsection_paragraph_4._bookmark_key = f"subsection_{self.get_section_name()}_{self.subsection_counter}"
+        subsection_paragraph_4._bookmark_type = "subsection"
+        financial_content.append(subsection_paragraph_4)
+        financial_content.append(Spacer(1, 0.15 * inch))
+        financial_content.append(
+            Paragraph(
+                "State Opportunity Zones are designated by individual states to encourage investment and "
+                "economic development. Programs, benefits, and eligibility requirements vary by state; "
+                "inclusion in a mapped zone does not by itself confirm eligibility for a specific tax "
+                "credit or incentive.",
+                self.content_style,
             )
-        
-        financial_content.append(Paragraph(clean_asterisks(oz_conclusion), self.content_style))
+        )
+
+        state_oz_data = section.stateOpportunityZonesData or {}
+        state_oz_features = state_oz_data.get("features") or state_oz_data.get("tableData") or []
+        if section.stateOpportunityZonesScreenshot:
+            img_stream = self.decode_and_save_image(section.stateOpportunityZonesScreenshot)
+            if img_stream:
+                page_width = letter[0] - 1.5 * inch
+                scale_factor = page_width / TARGET_WIDTH
+                scaled_height = TARGET_HEIGHT * scale_factor
+                financial_content.append(Spacer(1, 0.2 * inch))
+                financial_content.append(Image(img_stream, width=page_width, height=scaled_height))
+                figure_number = self.state_manager.add_figure(
+                    "state_opportunity_zones_analysis",
+                    "State Opportunity Zones analysis for the proposed site",
+                    self.get_section_name(),
+                )
+                caption = f"{figure_number}: State Opportunity Zones analysis for the proposed site"
+                figure_caption = Paragraph(caption, self.styles["FigureCaption"])
+                figure_caption._bookmark_key = "figure_state_opportunity_zones_analysis"
+                figure_caption._bookmark_type = "figure"
+                financial_content.append(figure_caption)
+        else:
+            financial_content.append(
+                Paragraph(
+                    "No State Opportunity Zone map screenshot is available for this report.",
+                    self.content_style,
+                )
+            )
+
+        financial_content.append(Spacer(1, 0.15 * inch))
+        state_oz_summary = escape(clean_asterisks(state_opportunity_zone_summary(state_oz_features)))
+        state_oz_summary_style = ParagraphStyle(
+            "StateOpportunityZoneConclusion",
+            parent=self.content_style,
+            fontName="AvenirNext-Bold",
+        )
+        financial_content.append(
+            Paragraph(state_oz_summary, state_oz_summary_style)
+        )
         
         logger.info(f"=== FINANCIAL INCENTIVES COMPLETED - {len(financial_content)} content items ===")
         return financial_content 

@@ -1370,7 +1370,7 @@ export const LayerPanel = ({ isOpen, onClose, map, layerStates: propLayerStates,
                   <LayerInfoContent
                     title="Market Intelligence Pack"
                     legendItems={[]}
-                    dataSource="16 layers - Demand, risk, incentives and sentiment."
+                    dataSource="17 layers - Demand, risk, incentives and sentiment."
                   />
                 }
                 checked={false}
@@ -1718,6 +1718,23 @@ export const LayerPanel = ({ isOpen, onClose, map, layerStates: propLayerStates,
                 checked={layerStates.opportunityZones}
                 onCheckedChange={() => handleLayerToggle('opportunityZones')}
               />)}
+
+              {(!isSearching || labelMatches("State Opportunity Zones")) && (
+                <LayerItem
+                  icon={<LandPlot className="w-4 h-4" />}
+                  label="State Opportunity Zones"
+                  tooltipText="State-designated Opportunity Zones served by GeoServer."
+                  popoverContent={
+                    <LayerInfoContent
+                      title="State Opportunity Zones"
+                      legendItems={[{ color: '#6DE1D2', label: 'State Opportunity Zones' }]}
+                      dataSource="EPSA State Opportunity Zones"
+                    />
+                  }
+                  checked={layerStates.stateOpportunityZones}
+                  onCheckedChange={() => handleLayerToggle('stateOpportunityZones')}
+                />
+              )}
 
               {!isSearching && (
                 <LayerItem

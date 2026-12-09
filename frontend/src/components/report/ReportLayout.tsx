@@ -3737,6 +3737,62 @@ function ReportLayoutInner({
               });
             }
           }
+        } else if (tabSection.tabConfig?.id === "state-opportunity-zones") {
+          const fiSection = reportSections["financial_incentives"];
+          const fiData = fiSection?.data as any;
+          if (fiData && !fiSection?.error) {
+            const stateOzFeatures = (fiData.stateOpportunityZones?.features ||
+              []) as any[];
+            if (stateOzFeatures.length > 0) {
+              const processed = stateOzFeatures.map((feature: any) => ({
+                ...feature,
+                properties: {
+                  ...feature.properties,
+                  fillColor: feature.properties?.fillColor || "#6DE1D2",
+                  fillOpacity: feature.properties?.fillOpacity ?? 0.5,
+                  strokeColor: feature.properties?.strokeColor || "#096B68",
+                  strokeWidth: feature.properties?.strokeWidth ?? 2,
+                },
+              }));
+
+              mapInstance.addSource("financial-incentives-source", {
+                type: "geojson",
+                data: { type: "FeatureCollection", features: processed },
+              });
+              features = processed;
+
+              mapInstance.addLayer({
+                id: "financial-incentives-fill",
+                type: "fill",
+                source: "financial-incentives-source",
+                paint: {
+                  "fill-color": ["get", "fillColor"],
+                  "fill-opacity": ["get", "fillOpacity"],
+                },
+              });
+              mapInstance.addLayer({
+                id: "financial-incentives-outline",
+                type: "line",
+                source: "financial-incentives-source",
+                paint: {
+                  "line-color": ["get", "strokeColor"],
+                  "line-width": ["get", "strokeWidth"],
+                },
+              });
+              mapInstance.addLayer({
+                id: "financial-incentives-points",
+                type: "circle",
+                source: "financial-incentives-source",
+                paint: {
+                  "circle-radius": 6,
+                  "circle-color": ["get", "fillColor"],
+                  "circle-opacity": ["get", "fillOpacity"],
+                  "circle-stroke-color": ["get", "strokeColor"],
+                  "circle-stroke-width": ["get", "strokeWidth"],
+                },
+              });
+            }
+          }
         } else if (tabSection.tabConfig?.id === "federal-wetlands") {
           fitMapToAOI(mapInstance, aoiFeatures);
           if (

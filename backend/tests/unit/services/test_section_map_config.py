@@ -829,3 +829,31 @@ class TestFinancialIncentiveMapColors:
             if (f.get("properties") or {}).get("symbology") or (f.get("properties") or {}).get("name") == "McLennan"
         ]
         assert borrowed == []
+
+    def test_state_opportunity_zones_screenshot_includes_map_features_and_legend(self, sample_geojson):
+        polygon = _polygon_feature({"census_tract": "Census Tract 9603"})
+        point = {
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [-98.25, 29.25]},
+            "properties": {"census_tract": "Census Tract 9604"},
+        }
+        config = _make_config(
+            "financial_incentives",
+            "state-opportunity-zones",
+            sample_geojson,
+            {"data": {"stateOpportunityZones": {"features": [polygon, point]}}},
+        )
+
+        zone_features = [
+            feature for feature in _layer_features(config)
+            if (feature.get("properties") or {}).get("census_tract")
+        ]
+        assert {
+            feature["properties"]["census_tract"] for feature in zone_features
+        } == {"Census Tract 9603", "Census Tract 9604"}
+        assert {feature["properties"]["fillColor"] for feature in zone_features} == {"#6DE1D2"}
+        assert any("circle" in layer for layer in config["layers"])
+        assert config["legend"] == {
+            "title": "State Opportunity Zones",
+            "items": [{"color": "#6DE1D2", "label": "State Opportunity Zone"}],
+        }

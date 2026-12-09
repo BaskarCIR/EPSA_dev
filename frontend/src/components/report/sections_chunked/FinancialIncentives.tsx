@@ -3,6 +3,10 @@ import { ShimmerEffect } from '../components/shimmer';
 import { ScrollableTabs } from './ScrollableTabs';
 import { useTabContext } from '../contexts/TabContext';
 import { energyCommunityFillColor, energyCommunityStatusMessage } from '../utils/energyCommunityMapUtils';
+import {
+  STATE_OPPORTUNITY_ZONE_DESCRIPTION,
+  stateOpportunityZoneSummary,
+} from '../utils/stateOpportunityZoneSummary';
 
 interface Props {
   data: Record<string, any>;
@@ -28,8 +32,9 @@ export const FinancialIncentives: React.FC<Props> = ({ data, screenshots = {} })
   const lowIncomeFC = data?.lowIncome?.features as any[] | undefined;
   const energyCommunityFC = data?.energyCommunity?.features as any[] | undefined;
   const opportunityZonesFC = data?.opportunityZones?.features as any[] | undefined;
+  const stateOpportunityZonesFC = data?.stateOpportunityZones?.features as any[] | undefined;
 
-  if (!lowIncomeFC && !energyCommunityFC && !opportunityZonesFC) {
+  if (!lowIncomeFC && !energyCommunityFC && !opportunityZonesFC && !stateOpportunityZonesFC) {
     return <ShimmerEffect />;
   }
 
@@ -37,6 +42,7 @@ export const FinancialIncentives: React.FC<Props> = ({ data, screenshots = {} })
     { id: 'low-income', label: 'Low-Income Community' },
     { id: 'energy-community', label: 'Energy Community' },
     { id: 'opportunity-zones', label: 'Opportunity Zones' },
+    { id: 'state-opportunity-zones', label: 'State Opportunity Zones' },
   ];
 
   const lowIncomeLayers = [
@@ -53,6 +59,7 @@ export const FinancialIncentives: React.FC<Props> = ({ data, screenshots = {} })
     "Potentially Qualifies": "#F9E39A",
     "Unlikely to Qualify": "#FF0000",
     "CDFI Opportunity Zones": "#6DE1D2",
+    "State Opportunity Zones": "#6DE1D2",
   };
 
   const getDisplayName = (layer: string) => {
@@ -86,8 +93,10 @@ export const FinancialIncentives: React.FC<Props> = ({ data, screenshots = {} })
         if (s) symSet.add(s);
       });
       return Array.from(symSet);
-    } else {
+    } else if (financialTab === 'opportunity-zones') {
       return ['CDFI Opportunity Zones'];
+    } else {
+      return ['State Opportunity Zones'];
     }
   };
 
@@ -214,6 +223,37 @@ export const FinancialIncentives: React.FC<Props> = ({ data, screenshots = {} })
               </div>
             </div>
           )}
+        </div>
+      )}
+      {financialTab === 'state-opportunity-zones' && (
+        <div className="space-y-4">
+          <div className="bg-muted p-4 rounded-lg space-y-4">
+            <h3 className="text-lg font-semibold text-foreground">State Opportunity Zones</h3>
+            <div className="text-sm">
+              {STATE_OPPORTUNITY_ZONE_DESCRIPTION}
+              <br /><br />
+              <b>{stateOpportunityZoneSummary(stateOpportunityZonesFC, data?.stateOpportunityZonesError)}</b>
+            </div>
+          </div>
+          <div className="bg-muted p-4 rounded-lg space-y-4">
+            <div className="relative w-full" style={{ paddingBottom: '56.25%' }}>
+              <div className="absolute inset-0 bg-muted/50 rounded-lg flex items-center justify-center border overflow-hidden">
+                {screenshots['state-opportunity-zones'] ? (
+                  <img
+                    src={screenshots['state-opportunity-zones']}
+                    alt="State Opportunity Zones Analysis Map"
+                    className="w-full h-full object-contain"
+                  />
+                ) : (
+                  <p className="text-muted-foreground">No Map Available</p>
+                )}
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="inline-block w-4 h-4 rounded" style={{ backgroundColor: "#6DE1D2" }} />
+              <span className="text-sm">State Opportunity Zones</span>
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -71,6 +71,7 @@ export { showHighlight };
 // with GetFeatureInfo through one shared handler.
 const DATASET_WMS_LAYERS: Record<string, { layerId: string; geoserverLayer: string; title: string; style?: string }> = {
   stateEndangeredSpecies: { layerId: 'state-endangered-species-layer', geoserverLayer: 'epsa:us_s_critical_hab_threatened_species', title: 'State Endangered Species' },
+  stateOpportunityZones: { layerId: 'state-opportunity-zones-data-layer', geoserverLayer: 'epsa:us_s_opportunity_zone', title: 'State Opportunity Zones' },
   mines: { layerId: 'us-mines-layer', geoserverLayer: 'epsa:us_s_mining', title: 'Mine' },
   mineralResources: { layerId: 'mineral-resources-layer', geoserverLayer: 'epsa:us_f_mineral_resource', title: 'Mineral Resource' },
   waterWells: { layerId: 'water-wells-layer', geoserverLayer: 'epsa:us_f_waterwells', title: 'Water Well' },
@@ -352,6 +353,7 @@ export const useLayerManager = (
     dataCentre: false,
     nationalRiskIndex: false,
     opportunityZones: false,
+    stateOpportunityZones: false,
     sentimentAnalysis: false,
     csaBess: false,
     csaDc: false,
