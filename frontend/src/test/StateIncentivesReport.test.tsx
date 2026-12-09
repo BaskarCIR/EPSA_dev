@@ -59,4 +59,13 @@ describe('Financial Incentives > State Incentives tab', () => {
     expect(screen.queryByRole('button', { name: 'State Incentives' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Opportunity Zones' })).toBeTruthy();
   });
+
+  it('says the state is unknown, not that it has no programs, when the location named no known state', () => {
+    const message = "The project's state could not be determined, so its state incentive programs could not be looked up.";
+    renderSection({ state_code: null, state_name: null, technologies: ['solar'], programs: {}, message });
+    fireEvent.click(screen.getByRole('button', { name: 'State Incentives' }));
+
+    expect(screen.getByText(message)).toBeTruthy();
+    expect(screen.queryByText(/No state incentive programs/)).toBeNull();
+  });
 });

@@ -60,6 +60,7 @@ import { analyticsService } from '@/services/analytics';
 import {
   INCENTIVES_LAYER_KEY,
   INCENTIVES_FILL_LAYER_ID,
+  INCENTIVES_SOURCE_ID,
   fetchIncentivesGeojson,
 } from '../stateIncentives';
 import type { StateIncentivesPopupTarget } from '../popup/StateIncentivesLargePopup';
@@ -3631,6 +3632,26 @@ const handlePopupDisplay = useCallback((feature: any, lngLat: mapboxgl.LngLat, t
     }
   }, [map]);
 
+  // State Energy Incentives: fill the empty GeoJSON source from the API and wire the
+  // click / hover handlers. Used when the layer is turned on and again after a basemap
+  // switch, because setStyle drops the source's data and restoreVisibleLayers re-adds
+  // the source from its config, which is empty.
+  const wireIncentivesLayer = useCallback((m: mapboxgl.Map) => {
+    fetchIncentivesGeojson() // cached after the first load, so a re-wire does not refetch
+      .then((data) => {
+        const source = m.getSource(INCENTIVES_SOURCE_ID) as mapboxgl.GeoJSONSource | undefined;
+        source?.setData(data); // source is gone if the layer was turned off meanwhile
+      })
+      .catch((error) => notifyLayerLoadError('Incentives', error));
+    // off first so a re-wire never stacks a second handler
+    m.off('click', INCENTIVES_FILL_LAYER_ID, handleStateIncentivesClick);
+    m.on('click', INCENTIVES_FILL_LAYER_ID, handleStateIncentivesClick);
+    m.off('mouseenter', INCENTIVES_FILL_LAYER_ID, handleMouseEnter);
+    m.off('mouseleave', INCENTIVES_FILL_LAYER_ID, handleMouseLeave);
+    m.on('mouseenter', INCENTIVES_FILL_LAYER_ID, handleMouseEnter);
+    m.on('mouseleave', INCENTIVES_FILL_LAYER_ID, handleMouseLeave);
+  }, [handleStateIncentivesClick, handleMouseEnter, handleMouseLeave]);
+
   // Consolidated click handler for raster layers (NCED, State Wetland, Federal Wetland, Floodlands, Critical Habitat, Coal Closure Communities, MSAs Non-Energy Communities, MSAs Non-Only FFE Threshold, Persistent Poverty County, CEJST Energy, Category 1 Eligibility, broadband)
   const handleRasterLayerClick = useCallback(async (e: mapboxgl.MapMouseEvent) => {
     if (interactionsDisabledRef.current) return;
@@ -3926,18 +3947,7 @@ const handlePopupDisplay = useCallback((feature: any, lngLat: mapboxgl.LngLat, t
 
           // State Energy Incentives: fill the empty GeoJSON source from the API.
           if (layerName === INCENTIVES_LAYER_KEY) {
-            fetchIncentivesGeojson()
-              .then((data) => {
-                const source = map.getSource(config.id) as mapboxgl.GeoJSONSource | undefined;
-                source?.setData(data); // source is gone if the layer was turned off meanwhile
-              })
-              .catch((error) => notifyLayerLoadError('Incentives', error));
-            map.off('click', INCENTIVES_FILL_LAYER_ID, handleStateIncentivesClick);
-            map.on('click', INCENTIVES_FILL_LAYER_ID, handleStateIncentivesClick);
-            map.off('mouseenter', INCENTIVES_FILL_LAYER_ID, handleMouseEnter);
-            map.off('mouseleave', INCENTIVES_FILL_LAYER_ID, handleMouseLeave);
-            map.on('mouseenter', INCENTIVES_FILL_LAYER_ID, handleMouseEnter);
-            map.on('mouseleave', INCENTIVES_FILL_LAYER_ID, handleMouseLeave);
+            wireIncentivesLayer(map);
           }
 
           // Special handling for distributionLines wfs
@@ -4739,7 +4749,7 @@ const handlePopupDisplay = useCallback((feature: any, lngLat: mapboxgl.LngLat, t
       
       return newState;
     });
-  }, [map, handleBroadbandClick, handleFiberOpticCableClick, handleOpportunityZonesClick, handleBrownfieldClick, handleBrownfieldClusterClick, handleDataCentreClick, handleDataCentreClusterClick, handleSchoolDistrictsClick, handleCategory1Eligibility, handleCejstEnergy, handlePersistentPovertyCounty, handleEnergyCommunity, handleParcelClick, handleNCEDClick, handleSentimentAnalysisClick, handleArchaeologicalPlacesClick, handleFederalWetlandClick, handleFloodlandsClick, handleStateWetlandClick, handleDistributionLinesClick, handleSeiaDataClick, handleTransmissionLineClick, handleOpenInfraMapClick, handleMouseEnter, handleMouseLeave, handleRetailTerritoriesClick, handleSubstationsClick, handleStatesClick, handleCountiesClick, handlePowerPlantClick, handleWindTurbineClick, handleOilWellClick, handleOilWellClusterClick, safeMapOperation, handleRasterLayerClick, layerStates, handleFccAmStationsClick, handleFccFmStationsClick, handleFccTvStationsClick, handleFaaAsrTowersClick, handleFaaObstaclesClick, handleFccAmStationsClusterClick, handleFccFmStationsClusterClick, handleFccTvStationsClusterClick, handleFaaAsrTowersClusterClick, handleFaaObstaclesClusterClick, handleMouseEnterCluster, handleMouseLeaveCluster, updatePowerPlants, updateWindTurbines, checkLayerLock]);
+  }, [map, wireIncentivesLayer, handleBroadbandClick, handleFiberOpticCableClick, handleOpportunityZonesClick, handleBrownfieldClick, handleBrownfieldClusterClick, handleDataCentreClick, handleDataCentreClusterClick, handleSchoolDistrictsClick, handleCategory1Eligibility, handleCejstEnergy, handlePersistentPovertyCounty, handleEnergyCommunity, handleParcelClick, handleNCEDClick, handleSentimentAnalysisClick, handleArchaeologicalPlacesClick, handleFederalWetlandClick, handleFloodlandsClick, handleStateWetlandClick, handleDistributionLinesClick, handleSeiaDataClick, handleTransmissionLineClick, handleOpenInfraMapClick, handleMouseEnter, handleMouseLeave, handleRetailTerritoriesClick, handleSubstationsClick, handleStatesClick, handleCountiesClick, handlePowerPlantClick, handleWindTurbineClick, handleOilWellClick, handleOilWellClusterClick, safeMapOperation, handleRasterLayerClick, layerStates, handleFccAmStationsClick, handleFccFmStationsClick, handleFccTvStationsClick, handleFaaAsrTowersClick, handleFaaObstaclesClick, handleFccAmStationsClusterClick, handleFccFmStationsClusterClick, handleFccTvStationsClusterClick, handleFaaAsrTowersClusterClick, handleFaaObstaclesClusterClick, handleMouseEnterCluster, handleMouseLeaveCluster, updatePowerPlants, updateWindTurbines, checkLayerLock]);
 
   const ensureLayerOn = useCallback((key: keyof LayerState) => {
     if (!map /* ... */) return;
@@ -4762,8 +4772,12 @@ const handlePopupDisplay = useCallback((feature: any, lngLat: mapboxgl.LngLat, t
       });
 
       // 4) (re)bind any events for this key if your ON branch does that
+      // The incentives source is empty in its config: reload its data and handlers.
+      if (key === INCENTIVES_LAYER_KEY) {
+        wireIncentivesLayer(m);
+      }
     });
-  }, [map, /* isMounted?, safeMapOperation, LAYER_CONFIGS */]);
+  }, [map, wireIncentivesLayer /* isMounted?, safeMapOperation, LAYER_CONFIGS */]);
   
   const restoreVisibleLayers = useCallback((keys: (keyof LayerState)[]) => {
     if (!map /* ... */) return;

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ExternalLink, X } from 'lucide-react';
 import {
   fetchStatePrograms,
+  loadedStatePrograms,
   type IncentiveProgram,
   type IncentiveTechnology,
   type JsonValue,
@@ -207,10 +208,17 @@ export const StateIncentivesLargePopup: React.FC<StateIncentivesLargePopupProps>
 
   useEffect(() => {
     if (!target) return;
-    let cancelled = false;
-    setData(null);
     setError(null);
     setSelected(0);
+    // One request per state brings Solar and BESS together, so after the first load a
+    // switch (or reopening the state) shows the stored list without a loading frame.
+    const loaded = loadedStatePrograms(target.stateCode, technology);
+    if (loaded) {
+      setData(loaded);
+      return;
+    }
+    let cancelled = false;
+    setData(null);
     fetchStatePrograms(target.stateCode, technology)
       .then((result) => !cancelled && setData(result))
       .catch(() => !cancelled && setError('Could not load incentive programs. Please try again.'));

@@ -829,6 +829,7 @@ def _state_incentives_payload(data: Any) -> Dict[str, Any]:
         "stateIncentivesData": {
             "state_code": src.get("state_code"),
             "state_name": src.get("state_name"),
+            "message": src.get("message"),
             "technologies": technologies,
             "programs": {
                 t: [p for p in (programs.get(t) or []) if isinstance(p, dict)] for t in technologies

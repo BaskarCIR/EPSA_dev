@@ -89,36 +89,6 @@ def _db_returning(rows=None, mapping_rows=None):
     return db
 
 
-def test_geojson_passes_technologies_as_bound_parameters():
-    db = _db_returning(
-        rows=[("Texas", "TX", '{"type":"Polygon","coordinates":[]}', 24), ("Nowhere", "NW", None, 0)]
-    )
-    fc = fetch_incentives_geojson(db, ["solar", "bess"])
-
-    sql, params = db.execute.call_args.args
-    assert params["techs"] == ["Solar", "BESS"]
-    assert "Solar" not in str(params["tol"])
-    assert ":techs" in str(sql) and "state_boundary" in str(sql)
-    assert fc["technologies"] == ["solar", "bess"]
-    assert "message" not in fc
-    assert [f["properties"]["state_code"] for f in fc["features"]] == ["TX"]  # empty geometry dropped
-    assert fc["features"][0]["properties"] == {"name": "Texas", "state_code": "TX", "incentive_count": 24}
-
-
-def test_geojson_counts_distinct_programs_not_rows():
-    db = _db_returning()
-    fetch_incentives_geojson(db, ["solar"])
-    sql = str(db.execute.call_args.args[0])
-    assert "count(DISTINCT COALESCE(raw_data->>'program_id', \"Name\"))" in sql
-
-
-def test_geojson_for_datacenter_only_has_message():
-    db = _db_returning(rows=[])
-    fc = fetch_incentives_geojson(db, [])
-    assert db.execute.call_args.args[1]["techs"] == []
-    assert fc["message"] == DATACENTER_ONLY_MESSAGE
-
-
 def _program_row(key, name, technology, website="https://example.org/p"):
     # to_jsonb() of the row: every column except state_name / raw_data, in jsonb key order.
     columns = {
@@ -209,20 +179,24 @@ def test_report_state_incentives_list_programs_per_project_technology(project_ty
 
     db = _db_returning(mapping_rows=[_program_row("1", "Rebate", "Solar")])
     db.execute.return_value.fetchone.return_value = ("Massachusetts", "MA", '{"type":"Polygon","coordinates":[]}', 7)
+    db.execute.return_value.first.return_value = ("MA", "Massachusetts")
     out = fetch_report_state_incentives(db, "ma", project_type, components)
 
     assert out["technologies"] == expected
     assert list(out["programs"]) == expected
     db_techs = [{"solar": "Solar", "bess": "BESS"}[t] for t in expected]
     calls = [call.args[1] for call in db.execute.call_args_list]
-    # one program query per technology, then the state polygon for all of them
-    assert [c["techs"] for c in calls] == [[t] for t in db_techs] + ([db_techs] if expected else [])
+    # the state lookup, one program query per technology, then the state polygon for all of them
+    if expected:
+        assert calls[0] == {"code": "MA", "name": "ma"}
+    assert [c["techs"] for c in calls[1:]] == [[t] for t in db_techs] + ([db_techs] if expected else [])
     if expected:
         program = out["programs"][expected[0]][0]
         assert out["state_code"] == "MA" and out["state_name"] == "Massachusetts" and out["message"] is None
         assert program["name"] == "Rebate"
         assert program["applicable_sector"] == "Residential"
         assert program["details"] == {"Incentive Amount": "$650"}
+        assert isinstance(program["parameters"], list)
         # Same tables as the map popup: every column and the raw_data, without the hidden fields.
         assert list(program["columns"]) == [*PROGRAM_COLUMNS, "Added Later"]
         assert program["raw_data"]["contacts"][0]["name"] == "Member Services"
@@ -235,12 +209,41 @@ def test_report_state_incentives_list_programs_per_project_technology(project_ty
         assert out["state_geojson"] is None
 
 
-def test_report_state_incentives_with_bad_state_code_returns_no_programs():
+@pytest.mark.parametrize("location_state", ["Colorado", "colorado", "  Colorado ", "CO", "co"])
+def test_report_state_incentives_accept_a_full_state_name_or_a_code(location_state):
     from app.services.state_incentives_map import fetch_report_state_incentives
 
+    db = _db_returning(mapping_rows=[_program_row("1", "Rebate", "Solar")])
+    db.execute.return_value.first.return_value = ("CO", "Colorado")
+    db.execute.return_value.fetchone.return_value = ("Colorado", "CO", '{"type":"Polygon","coordinates":[]}', 22)
+    out = fetch_report_state_incentives(db, location_state, "solar")
+
+    lookup = db.execute.call_args_list[0]
+    assert lookup.args[1] == {"code": location_state.strip().upper(), "name": location_state.strip()}
+    assert "LOWER(name) = LOWER(:name)" in str(lookup.args[0])
+    assert db.execute.call_args_list[1].args[1]["state"] == "CO"
+    assert out["state_code"] == "CO" and out["state_name"] == "Colorado"
+    assert len(out["programs"]["solar"]) == 1 and out["message"] is None
+
+
+@pytest.mark.parametrize("location_state", ["Atlantis", "", None, "XX"])
+def test_report_state_incentives_with_unknown_state_say_so(location_state):
+    from app.services.state_incentives_map import STATE_UNKNOWN_MESSAGE, fetch_report_state_incentives
+
     db = _db_returning()
-    out = fetch_report_state_incentives(db, "South Carolina", "solar")
+    db.execute.return_value.first.return_value = None
+    out = fetch_report_state_incentives(db, location_state, "solar")
     assert out["programs"] == {} and out["technologies"] == ["solar"]
+    assert out["state_code"] is None and out["message"] == STATE_UNKNOWN_MESSAGE
+    assert db.execute.call_count == (1 if location_state else 0)
+
+
+def test_report_state_incentives_for_datacenter_only_skip_the_state_lookup():
+    from app.services.state_incentives_map import DATACENTER_ONLY_MESSAGE, fetch_report_state_incentives
+
+    db = _db_returning()
+    out = fetch_report_state_incentives(db, "Colorado", "datacenter")
+    assert out["message"] == DATACENTER_ONLY_MESSAGE
     db.execute.assert_not_called()
 
 
@@ -248,6 +251,7 @@ def test_report_state_polygon_failure_keeps_the_programs():
     from app.services.state_incentives_map import fetch_report_state_incentives
 
     db = _db_returning(mapping_rows=[_program_row("1", "Rebate", "Solar")])
+    db.execute.return_value.first.return_value = ("MA", "Massachusetts")
     db.execute.return_value.fetchone.side_effect = RuntimeError("geometry error")
     out = fetch_report_state_incentives(db, "MA", "solar")
     assert out["state_geojson"] is None and len(out["programs"]["solar"]) == 1
@@ -258,3 +262,33 @@ def test_incentive_color_matches_the_map_layer_steps(count, color):
     from app.services.state_incentives_map import incentive_color
 
     assert incentive_color(count) == color
+
+
+def test_geojson_passes_technologies_as_bound_parameters():
+    db = _db_returning(
+        rows=[("Texas", "TX", '{"type":"Polygon","coordinates":[]}', 24), ("Nowhere", "NW", None, 0)]
+    )
+    fc = fetch_incentives_geojson(db, ["solar", "bess"])
+
+    sql, params = db.execute.call_args.args
+    assert params["techs"] == ["Solar", "BESS"]
+    assert "Solar" not in str(params["tol"])
+    assert ":techs" in str(sql) and "state_boundary" in str(sql)
+    assert fc["technologies"] == ["solar", "bess"]
+    assert "message" not in fc
+    assert [f["properties"]["state_code"] for f in fc["features"]] == ["TX"]  # empty geometry dropped
+    assert fc["features"][0]["properties"] == {"name": "Texas", "state_code": "TX", "incentive_count": 24}
+
+
+def test_geojson_counts_distinct_programs_not_rows():
+    db = _db_returning()
+    fetch_incentives_geojson(db, ["solar"])
+    sql = str(db.execute.call_args.args[0])
+    assert "count(DISTINCT COALESCE(raw_data->>'program_id', \"Name\"))" in sql
+
+
+def test_geojson_for_datacenter_only_has_message():
+    db = _db_returning(rows=[])
+    fc = fetch_incentives_geojson(db, [])
+    assert db.execute.call_args.args[1]["techs"] == []
+    assert fc["message"] == DATACENTER_ONLY_MESSAGE

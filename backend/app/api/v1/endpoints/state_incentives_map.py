@@ -20,6 +20,31 @@ from app.services.state_incentives_map import (
 
 router = APIRouter()
 
+# The map-panel key of this layer; it belongs to the Market Intelligence pack.
+INCENTIVES_LAYER_KEY = "incentives"
+
+
+def incentives_pack_user(current_user: User = Depends(get_current_user)) -> User:
+    """The signed-in user, or 403 when a Basic org has not bought the pack that holds this layer."""
+    from app.core import layer_packs as lp
+    from app.services.layer_pack_service import layer_pack_service
+
+    denied = layer_pack_service.denied_packs_for_layer_keys(
+        organization_id=getattr(current_user, "organizationId", None),
+        layer_keys=[INCENTIVES_LAYER_KEY],
+    )
+    if denied:
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "error": "layer_pack_required",
+                "message": "This layer is part of a paid layer pack.",
+                "requiredPacks": denied,
+                "packNames": [lp.PACK_NAMES[pack] for pack in denied],
+            },
+        )
+    return current_user
+
 
 class IncentiveProgram(BaseModel):
     name: Optional[str] = None
@@ -56,7 +81,7 @@ async def get_incentives_geojson(
     project_type: Optional[str] = Query(None),
     project_components: Optional[List[str]] = Query(None),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(incentives_pack_user),
 ):
     del current_user
     return fetch_incentives_geojson(db, _technologies(technology, project_type, project_components))
@@ -70,7 +95,7 @@ async def get_state_programs(
     project_type: Optional[str] = Query(None),
     project_components: Optional[List[str]] = Query(None),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(incentives_pack_user),
 ):
     del current_user
     technologies = _technologies(technology, project_type, project_components)

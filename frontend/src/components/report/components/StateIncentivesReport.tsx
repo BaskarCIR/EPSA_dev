@@ -2,6 +2,7 @@ import { ChevronRight, ExternalLink } from 'lucide-react';
 import { ProgramTables } from '@/components/map/popup/StateIncentivesLargePopup';
 import {
   STATE_INCENTIVE_TECH_LABELS,
+  STATE_UNKNOWN_MESSAGE,
   stateIncentivesLegend,
   type ReportStateIncentiveProgram,
   type ReportStateIncentives,
@@ -94,6 +95,16 @@ export function StateIncentivesReport({ data, screenshot }: { data: ReportStateI
   }));
   const techPhrase = groups.map((g) => g.label).join(' and ');
   const legend = stateIncentivesLegend(data);
+
+  if (!data.state_code && !data.state_name) {
+    // The project's location did not name a known state: say so rather than "no programs found".
+    return (
+      <div className="bg-muted p-4 rounded-lg space-y-4">
+        <h3 className="text-lg font-semibold text-foreground">State Incentives</h3>
+        <div className="text-sm">{data.message || STATE_UNKNOWN_MESSAGE}</div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">

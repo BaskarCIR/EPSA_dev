@@ -1371,7 +1371,7 @@ export const LayerPanel = ({ isOpen, onClose, map, layerStates: propLayerStates,
                   <LayerInfoContent
                     title="Market Intelligence Pack"
                     legendItems={[]}
-                    dataSource="16 layers - Demand, risk, incentives and sentiment."
+                    dataSource="17 layers - Demand, risk, incentives and sentiment."
                   />
                 }
                 checked={false}

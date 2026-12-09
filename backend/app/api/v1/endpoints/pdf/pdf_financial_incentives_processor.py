@@ -64,15 +64,38 @@ def _pdf_text(value: Any) -> str:
     return escape(text).replace("\n", "<br/>")
 
 
-def _key_terms(details: Any) -> str:
-    if not isinstance(details, dict):
-        return ""
-    present = {str(k): v for k, v in details.items() if str(v or "").strip()}
+def _program_parameters(program: dict) -> List[dict]:
+    """The program's parameter_sets amounts as ``{label, value}`` rows.
+
+    Reports built before ``parameters`` was added still carry ``raw_data``, so they are
+    read from there when the field is missing.
+    """
+    rows = program.get("parameters")
+    if isinstance(rows, list):
+        return [r for r in rows if isinstance(r, dict)]
+    raw = program.get("raw_data") if isinstance(program.get("raw_data"), dict) else {}
+    try:
+        from app.services.incentive_parameters import parameter_rows
+    except ImportError:  # standalone PDF tooling without the app package
+        return []
+    return parameter_rows(raw.get("parameter_sets"))
+
+
+def _key_terms(details: Any, parameters: Optional[List[dict]] = None) -> str:
+    """Up to three key terms: the program's details first, then its parameter_sets amounts."""
+    present = (
+        {str(k): v for k, v in details.items() if str(v or "").strip()} if isinstance(details, dict) else {}
+    )
     ordered = [k for k in STATE_INCENTIVE_KEY_TERMS if k in present]
     ordered += [k for k in present if k not in ordered]
+    terms = [(key, str(present[key]).strip()) for key in ordered]
+    terms += [
+        (str(row.get("label") or "Value"), str(row.get("value") or "").strip())
+        for row in (parameters or [])
+        if str(row.get("value") or "").strip()
+    ]
     lines = []
-    for key in ordered[:_MAX_KEY_TERMS]:
-        value = str(present[key]).strip()
+    for key, value in terms[:_MAX_KEY_TERMS]:
         if len(value) > _MAX_TERM_CHARS:
             value = value[:_MAX_TERM_CHARS].rsplit(" ", 1)[0] + "…"
         lines.append(f"<b>{escape(key)}:</b> {_pdf_text(value)}")
@@ -475,6 +498,15 @@ class FinancialIncentivesProcessor(BasePDFProcessor):
         heading._bookmark_key = f"subsection_{self.get_section_name()}_{self.subsection_counter}"
         heading._bookmark_type = "subsection"
         content += [heading, Spacer(1, 0.1 * inch)]
+        if not (data.get("state_code") or data.get("state_name")):
+            # The project's location did not name a state we know: say so rather than
+            # reporting that the state has no programs.
+            message = str(data.get("message") or "").strip() or (
+                "The project's state could not be determined, so its state incentive programs "
+                "could not be looked up."
+            )
+            content.append(Paragraph(escape(message), self.content_style))
+            return content
         content.append(Paragraph(
             f"In addition to federal incentives, states offer their own programs for clean energy projects, "
             f"such as tax credits and exemptions, rebates, grants, loans and performance-based incentives. "
@@ -506,7 +538,7 @@ class FinancialIncentivesProcessor(BasePDFProcessor):
                     _program_cell(p),
                     _pdf_text(p.get("incentive_type")),
                     _pdf_text(p.get("applicable_sector")),
-                    _key_terms(p.get("details")) or "Refer to program website",
+                    _key_terms(p.get("details"), _program_parameters(p)) or "Refer to program website",
                 ]
                 for p in programs
             ]

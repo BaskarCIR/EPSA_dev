@@ -21,6 +21,7 @@ from typing import Any, Dict, Iterable, List, Optional
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.services.incentive_parameters import parameter_rows
 from app.services.project_types import project_types
 from app.services.section_data_source_resolver import assert_safe_qualified_table, section_data_source_resolver
 
@@ -33,6 +34,9 @@ TECHNOLOGY_VALUES = {"solar": "Solar", "bess": "BESS"}
 TECHNOLOGY_ORDER = ("solar", "bess")
 COMBINED_LABEL = "Solar + BESS"
 DATACENTER_ONLY_MESSAGE = "No state incentives for Data Center projects"
+STATE_UNKNOWN_MESSAGE = (
+    "The project's state could not be determined, so its state incentive programs could not be looked up."
+)
 
 # Degrees. The layer is drawn nationwide, so this is coarser than the 0.002 boundaries.py
 # uses for a single state: ~1 km, invisible at country scale, and keeps all 52 polygons
@@ -112,6 +116,30 @@ def normalize_state_code(value: Optional[str]) -> str:
 def _state_table(country_code: str = "US") -> str:
     table = section_data_source_resolver.get_table_sync(country_code, "permitting", "state_boundary")
     return assert_safe_qualified_table(table)
+
+
+def resolve_report_state(db: Session, value: Any) -> Optional[Dict[str, str]]:
+    """``{"state_code", "state_name"}`` for a project location's state, or None when unknown.
+
+    Projects store their state either as a code ("CO") or as a full name ("Colorado"),
+    so both are looked up in the state boundary table, ignoring case and spacing.
+    """
+    raw = " ".join(str(value or "").split())
+    if not raw:
+        return None
+    sql = text(
+        f"""
+        SELECT UPPER(state_code) AS state_code, name
+        FROM {_state_table()}
+        WHERE UPPER(state_code) = :code OR LOWER(name) = LOWER(:name)
+        ORDER BY (UPPER(state_code) = :code) DESC
+        LIMIT 1
+        """
+    )
+    row = db.execute(sql, {"code": raw.upper(), "name": raw}).first()
+    if not row or not row[0]:
+        return None
+    return {"state_code": str(row[0]), "state_name": str(row[1]) if row[1] else None}
 
 
 def _db_values(technologies: List[str]) -> List[str]:
@@ -282,6 +310,8 @@ def _report_program(program: Dict[str, Any]) -> Dict[str, Any]:
         "implementing_jurisdiction": columns.get("Implementing Jurisdiction"),
         "description": columns.get("Description") or raw.get("summary"),
         "details": {str(k): v for k, v in details.items() if str(v or "").strip()},
+        # The amounts in raw_data.parameter_sets, worded as the map popup shows them.
+        "parameters": parameter_rows(raw.get("parameter_sets")),
         "website": program.get("website"),
         "columns": columns,
         "raw_data": raw,
@@ -351,10 +381,15 @@ def fetch_report_state_incentives(
         "state_geojson": None,
         "message": None if technologies else DATACENTER_ONLY_MESSAGE,
     }
-    try:
-        result["state_code"] = normalize_state_code(state_code)
-    except StateIncentivesParamError:
+    if not technologies:
         return result
+    state = resolve_report_state(db, state_code)
+    if state is None:
+        logger.info("State incentives: project state %r could not be resolved", state_code)
+        result["message"] = STATE_UNKNOWN_MESSAGE
+        return result
+    result["state_code"] = state["state_code"]
+    result["state_name"] = state["state_name"]
     for technology in technologies:
         data = fetch_state_programs(db, result["state_code"], [technology])
         result["state_name"] = result["state_name"] or data.get("state_name")
@@ -372,12 +407,14 @@ __all__ = [
     "DATACENTER_ONLY_MESSAGE",
     "INCENTIVE_COLOR_STEPS",
     "PROGRAM_COLUMNS",
+    "STATE_UNKNOWN_MESSAGE",
     "StateIncentivesParamError",
     "fetch_incentives_geojson",
     "fetch_report_state_geojson",
     "fetch_report_state_incentives",
     "incentive_color",
     "fetch_state_programs",
+    "resolve_report_state",
     "normalize_state_code",
     "normalize_technologies",
     "resolve_technologies",

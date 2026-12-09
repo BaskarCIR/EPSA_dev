@@ -58,6 +58,10 @@ export interface ReportStateIncentiveProgram {
   raw_data?: Record<string, JsonValue>;
 }
 
+/** Shown when the project's state could not be resolved (mirrors the backend message). */
+export const STATE_UNKNOWN_MESSAGE =
+  "The project's state could not be determined, so its state incentive programs could not be looked up.";
+
 export interface ReportStateIncentives {
   state_code: string | null;
   state_name: string | null;
