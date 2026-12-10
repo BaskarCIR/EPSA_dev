@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ChevronRight, ExternalLink } from 'lucide-react';
 import { ProgramTables } from '@/components/map/popup/StateIncentivesLargePopup';
 import {
@@ -95,6 +96,9 @@ export function StateIncentivesReport({ data, screenshot }: { data: ReportStateI
   }));
   const techPhrase = groups.map((g) => g.label).join(' and ');
   const legend = stateIncentivesLegend(data);
+  // Which technology's programs are shown; starts on the first (Solar when the project has it).
+  const [selectedTech, setSelectedTech] = useState(groups[0]?.tech);
+  const active = groups.find((g) => g.tech === selectedTech) ?? groups[0];
 
   if (!data.state_code && !data.state_name) {
     // The project's location did not name a known state: say so rather than "no programs found".
@@ -140,27 +144,54 @@ export function StateIncentivesReport({ data, screenshot }: { data: ReportStateI
           )}
         </div>
       )}
-      {groups.map((g) => (
-        <div key={g.tech} className="bg-muted p-4 rounded-lg space-y-3">
-          <h4 className="text-base font-semibold text-foreground">
-            {g.label} Incentives – {stateName}
-            <span className="ml-2 text-sm font-normal text-muted-foreground">
-              {g.programs.length} program{g.programs.length === 1 ? '' : 's'}
-            </span>
-          </h4>
-          {g.programs.length === 0 ? (
+      {active && (
+        <div className="bg-muted p-4 rounded-lg space-y-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <h4 className="text-base font-semibold text-foreground">
+              {active.label} Incentives – {stateName}
+              <span className="ml-2 text-sm font-normal text-muted-foreground">
+                {active.programs.length} program{active.programs.length === 1 ? '' : 's'}
+              </span>
+            </h4>
+            {groups.length > 1 && (
+              // Solar/BESS switch, styled like the map's Incentives popup. Both lists arrive
+              // in the one report payload, so switching makes no request.
+              <div
+                className="ml-auto inline-flex rounded-lg border border-white/10 bg-background/10 p-0.5"
+                role="group"
+                aria-label="Technology"
+              >
+                {groups.map((g) => (
+                  <button
+                    key={g.tech}
+                    type="button"
+                    aria-pressed={active.tech === g.tech}
+                    onClick={() => setSelectedTech(g.tech)}
+                    className={`px-4 py-1.5 text-sm font-medium rounded transition-colors ${
+                      active.tech === g.tech
+                        ? 'bg-primary text-primary-foreground'
+                        : 'text-muted-foreground hover:text-foreground hover:bg-white/10'
+                    }`}
+                  >
+                    {g.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          {active.programs.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No state incentive programs for {g.label} projects were found in {stateName}.
+              No state incentive programs for {active.label} projects were found in {stateName}.
             </p>
           ) : (
             <div className="space-y-2">
-              {g.programs.map((p, i) => (
-                <ProgramCard key={`${p.name}-${i}`} program={p} />
+              {active.programs.map((p, i) => (
+                <ProgramCard key={`${active.tech}-${p.name}-${i}`} program={p} />
               ))}
             </div>
           )}
         </div>
-      ))}
+      )}
     </div>
   );
 }

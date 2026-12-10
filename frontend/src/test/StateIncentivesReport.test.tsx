@@ -35,7 +35,7 @@ const renderSection = (stateIncentives: unknown) =>
   );
 
 describe('Financial Incentives > State Incentives tab', () => {
-  it('lists Solar and BESS programs for a Solar + BESS project', () => {
+  it('shows one technology at a time with a Solar/BESS switch for a Solar + BESS project', () => {
     renderSection({
       state_name: 'South Carolina',
       technologies: ['solar', 'bess'],
@@ -43,15 +43,37 @@ describe('Financial Incentives > State Incentives tab', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'State Incentives' }));
 
+    // Starts on Solar.
+    const solar = screen.getByRole('button', { name: 'Solar' });
+    const bess = screen.getByRole('button', { name: 'BESS' });
+    expect(solar.getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByText('Solar Incentives – South Carolina')).toBeTruthy();
-    expect(screen.getByText('BESS Incentives – South Carolina')).toBeTruthy();
+    expect(screen.queryByText('BESS Incentives – South Carolina')).toBeNull();
     expect(screen.getAllByText('Solar Rebate').length).toBe(2); // card title + Program table Name
-    expect(screen.getAllByText('Shared Exemption')).toHaveLength(4);
+    expect(screen.getAllByText('Shared Exemption')).toHaveLength(2);
     // The map popup's tables: "Program" (columns as named) and "Program Details" (raw_data, humanized).
-    expect(screen.getAllByText('Program Details').length).toBe(3);
-    expect(screen.getAllByText('Policy/Incentive Type').length).toBe(3);
-    expect(screen.getAllByText('Eligible Technologies').length).toBe(3);
-    expect(screen.getAllByText('Solar, Storage').length).toBe(3);
+    expect(screen.getAllByText('Program Details').length).toBe(2);
+    expect(screen.getAllByText('Policy/Incentive Type').length).toBe(2);
+    expect(screen.getAllByText('Eligible Technologies').length).toBe(2);
+    expect(screen.getAllByText('Solar, Storage').length).toBe(2);
+    // The summary still states both counts.
+    expect(screen.getByText(/2 state incentive programs in South Carolina apply to Solar projects; 1 state incentive program in South Carolina applies to BESS projects/)).toBeTruthy();
+
+    fireEvent.click(bess);
+    expect(bess.getAttribute('aria-pressed')).toBe('true');
+    expect(solar.getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByText('BESS Incentives – South Carolina')).toBeTruthy();
+    expect(screen.queryByText('Solar Incentives – South Carolina')).toBeNull();
+    expect(screen.queryByText('Solar Rebate')).toBeNull();
+    expect(screen.getAllByText('Shared Exemption')).toHaveLength(2);
+  });
+
+  it('has no switch when the project has only one technology', () => {
+    renderSection({ state_name: 'Colorado', technologies: ['bess'], programs: { bess: [program('Storage Grant')] } });
+    fireEvent.click(screen.getByRole('button', { name: 'State Incentives' }));
+
+    expect(screen.getByText('BESS Incentives – Colorado')).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Technology' })).toBeNull();
   });
 
   it('has no State Incentives tab for a data-center-only project', () => {
