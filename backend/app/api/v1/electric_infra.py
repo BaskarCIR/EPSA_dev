@@ -262,9 +262,8 @@ def clip_project_distribution_lines(boundary_wkb_hex: str, miles: float, center_
         "distribution_lines",
     )
 
-    # Use provided center coordinates or calculate from boundary
-    if center_lat is not None and center_lng is not None:
-        sql = text(f"""
+    # 1-mile search area = buffer outward from the project AOI (not a pin-centered circle).
+    sql = text(f"""
         WITH 
           aoi AS (
             SELECT ST_SetSRID(
@@ -272,19 +271,12 @@ def clip_project_distribution_lines(boundary_wkb_hex: str, miles: float, center_
                      4326
                    ) AS geom
           ),
-          centroid AS (
-            SELECT ST_SetSRID(ST_MakePoint(:center_lng, :center_lat), 4326) AS geom
-          ),
-          buffer_3857 AS (
-            SELECT ST_Buffer(
-                     ST_Transform(centroid.geom, 3857),
-                     :buffer_m
-                   ) AS geom_3857
-            FROM centroid
-          ),
           search_area AS (
-            SELECT ST_Transform(geom_3857, 4326) AS geom
-            FROM buffer_3857
+            SELECT ST_Transform(
+              ST_Buffer(ST_Transform(ST_MakeValid(aoi.geom), 3857), :buffer_m),
+              4326
+            ) AS geom
+            FROM aoi
           ),
           intersecting_geom AS (
             SELECT 
@@ -292,15 +284,14 @@ def clip_project_distribution_lines(boundary_wkb_hex: str, miles: float, center_
               d.raw_data,
               d.geom AS geometry,
               ST_Distance(
-                ST_Transform((SELECT ST_Centroid(aoi.geom)), 5070),
+                ST_Transform(aoi.geom, 5070),
                 ST_Transform(d.geom, 5070)
               ) / 1609.34 AS distance_from_edge
             FROM {distribution_table} d
             JOIN search_area s ON ST_Intersects(d.geom, s.geom)
-            JOIN aoi ON true
+            CROSS JOIN aoi
             WHERE ST_IsValid(d.geom)
             ORDER BY distance_from_edge
-            LIMIT 10
           )
         SELECT jsonb_build_object(
           'type', 'FeatureCollection',
@@ -308,63 +299,13 @@ def clip_project_distribution_lines(boundary_wkb_hex: str, miles: float, center_
             jsonb_build_object(
               'type', 'Feature',
               'geometry', ST_AsGeoJSON(geometry)::jsonb,
-              'properties', jsonb_build_object(
-                'owner_name', owner_name
-              ) || (COALESCE(raw_data, '{{}}'::jsonb) - ARRAY['id', 'geom_type', 'has_geojson', 'distance_from_edge']) -- Merge raw_data attributes into properties
-            ) ORDER BY distance_from_edge
-          ), '[]'::jsonb)
-        ) AS geojson
-        FROM intersecting_geom
-        """)
-    else:
-        # Fallback to original query using ST_Centroid
-        sql = text(f"""
-        WITH 
-          aoi AS (
-            SELECT ST_SetSRID(
-                     ST_GeomFromWKB(decode(:wkb, 'hex')),
-                     4326
-                   ) AS geom
-          ),
-          centroid AS (
-            SELECT ST_Centroid(geom) AS geom FROM aoi
-          ),
-          buffer_3857 AS (
-            SELECT ST_Buffer(
-                     ST_Transform(centroid.geom, 3857),
-                     :buffer_m
-                   ) AS geom_3857
-            FROM centroid
-          ),
-          search_area AS (
-            SELECT ST_Transform(geom_3857, 4326) AS geom
-            FROM buffer_3857
-          ),
-          intersecting_geom AS (
-            SELECT 
-              d.owner_name,
-              d.raw_data,
-              d.geom AS geometry,
-              ST_Distance(
-                ST_Transform((SELECT ST_Centroid(aoi.geom)), 5070),
-                ST_Transform(d.geom, 5070)
-              ) / 1609.34 AS distance_from_edge
-            FROM {distribution_table} d
-            JOIN search_area s ON ST_Intersects(d.geom, s.geom)
-            JOIN aoi ON true
-            WHERE ST_IsValid(d.geom)
-            ORDER BY distance_from_edge
-            LIMIT 10
-          )
-        SELECT jsonb_build_object(
-          'type', 'FeatureCollection',
-          'features', COALESCE(jsonb_agg(
-            jsonb_build_object(
-              'type', 'Feature',
-              'geometry', ST_AsGeoJSON(geometry)::jsonb,
-              'properties', jsonb_build_object(
-                'owner_name', owner_name
-              ) || (COALESCE(raw_data, '{{}}'::jsonb) - ARRAY[ 'geom_type', 'has_geojson', 'distance_from_edge']) -- Merge raw_data attributes into properties
+              'properties', (
+                COALESCE(raw_data, '{{}}'::jsonb)
+                - ARRAY['id', 'geom', 'geometry', 'geom_type', 'has_geojson', 'distance_from_edge']
+              ) || jsonb_build_object(
+                'owner_name', owner_name,
+                'distance_from_edge', distance_from_edge
+              )
             ) ORDER BY distance_from_edge
           ), '[]'::jsonb)
         ) AS geojson
@@ -373,14 +314,8 @@ def clip_project_distribution_lines(boundary_wkb_hex: str, miles: float, center_
 
     try:
         with get_db_connection_with_retry() as conn:
-            logger.info(f"Selecting distribution lines within {miles}-mile radius")
+            logger.info(f"Selecting all distribution lines that intersect the {miles}-mile search area")
             params = {"wkb": boundary_wkb_hex, "buffer_m": buffer_m}
-            if center_lat is not None and center_lng is not None:
-                params.update({
-                    "center_lat": center_lat,
-                    "center_lng": center_lng
-                })
-            
             result = conn.execute(sql, params).scalar()
             geojson = result or {"type": "FeatureCollection", "features": []}
 
@@ -407,6 +342,111 @@ def clip_project_distribution_lines(boundary_wkb_hex: str, miles: float, center_
     except Exception as e:
         logger.error(f"Error in clip_project_distribution_lines: {e}")
         raise DataProcessingError(f"Failed to process distribution lines: {e}")
+
+
+def clip_project_bess_distribution_lines(
+    boundary_wkb_hex: str, miles: float, center_lat: float = None, center_lng: float = None
+) -> Dict[str, Any]:
+    """Clip BESS distribution lines (charging/discharging) within radius; merge `raw` jsonb into properties."""
+    buffer_m = miles * 1609.34
+    bess_table = section_data_source_resolver.get_table_sync(
+        "US",
+        "electrical",
+        "bess_distribution_lines",
+    )
+
+    def _bess_props_select() -> str:
+        return """
+              (
+                COALESCE(raw, '{}'::jsonb)
+                - ARRAY['geom', 'geometry', 'owner_name', 'category', 'sub_category', 'distance_from_edge']
+              ) || jsonb_build_object(
+                'owner_name', owner_name,
+                'category', resolved_category,
+                'sub_category', sub_category,
+                'distance_from_edge', distance_from_edge
+              )
+        """
+
+    sql = text(f"""
+        WITH
+          aoi AS (
+            SELECT ST_SetSRID(ST_GeomFromWKB(decode(:wkb, 'hex')), 4326) AS geom
+          ),
+          search_area AS (
+            SELECT ST_Transform(
+              ST_Buffer(ST_Transform(ST_MakeValid(aoi.geom), 3857), :buffer_m),
+              4326
+            ) AS geom
+            FROM aoi
+          ),
+          intersecting_geom AS (
+            SELECT
+              b.owner_name,
+              b.sub_category,
+              b.raw,
+              b.geom AS geometry,
+              LOWER(COALESCE(
+                NULLIF(TRIM(b.category), ''),
+                NULLIF(TRIM(LOWER(b.raw->>'category')), ''),
+                NULLIF(TRIM(LOWER(b.raw->>'Category')), ''),
+                ''
+              )) AS resolved_category,
+              ST_Distance(
+                ST_Transform(aoi.geom, 5070),
+                ST_Transform(b.geom, 5070)
+              ) / 1609.34 AS distance_from_edge
+            FROM {bess_table} b
+            JOIN search_area s ON ST_Intersects(b.geom, s.geom)
+            CROSS JOIN aoi
+            WHERE ST_IsValid(b.geom)
+            ORDER BY distance_from_edge
+          )
+        SELECT jsonb_build_object(
+          'type', 'FeatureCollection',
+          'features', COALESCE(jsonb_agg(
+            jsonb_build_object(
+              'type', 'Feature',
+              'geometry', ST_AsGeoJSON(geometry)::jsonb,
+              'properties', {_bess_props_select()}
+            ) ORDER BY distance_from_edge
+          ), '[]'::jsonb)
+        ) AS geojson
+        FROM intersecting_geom
+        """.replace("{_bess_props_select()}", _bess_props_select()))
+
+    try:
+        with get_db_connection_with_retry() as conn:
+            logger.info(f"Selecting BESS distribution lines within {miles}-mile radius")
+            params: Dict[str, Any] = {"wkb": boundary_wkb_hex, "buffer_m": buffer_m}
+            result = conn.execute(sql, params).scalar()
+            geojson = result or {"type": "FeatureCollection", "features": []}
+            for feature in geojson.get("features", []):
+                props = feature.get("properties") or {}
+                cat = str(props.get("category") or "").strip().lower()
+                if not cat:
+                    sub = str(props.get("sub_category") or "").lower()
+                    if "discharg" in sub:
+                        props["category"] = "discharging"
+                    elif "charg" in sub:
+                        props["category"] = "charging"
+                else:
+                    if "discharg" in cat:
+                        props["category"] = "discharging"
+                    elif "charg" in cat:
+                        props["category"] = "charging"
+                    else:
+                        props["category"] = cat
+                feature["properties"] = props
+            logger.info(f"Got {len(geojson.get('features', []))} BESS distribution lines back from DB")
+            return geojson
+    except DatabaseConnectionError:
+        logger.error("Database connection failed during BESS distribution-lines clipping")
+        raise
+    except Exception as e:
+        logger.error(f"Error in clip_project_bess_distribution_lines: {e}")
+        raise DataProcessingError(f"Failed to process BESS distribution lines: {e}")
+
 
 def clip_project_substations(boundary_wkb_hex: str, miles: float, center_lat: float = None, center_lng: float = None) -> Dict[str, Any]:
     """
@@ -712,6 +752,9 @@ def _fetch_infrastructure_parallel(infrastructure_type: str, boundary_wkb_hex: s
         elif infrastructure_type == "distribution":
             miles = args[0]
             result = clip_project_distribution_lines(boundary_wkb_hex, miles, center_lat, center_lng)
+        elif infrastructure_type == "bess_distribution":
+            miles = args[0]
+            result = clip_project_bess_distribution_lines(boundary_wkb_hex, miles, center_lat, center_lng)
         elif infrastructure_type == "substations":
             miles = args[0]
             result = clip_project_substations(boundary_wkb_hex, miles, center_lat, center_lng)
@@ -909,17 +952,30 @@ def electricinfra(
     except Exception as e:
         raise DataProcessingError(f"Failed to union geometries: {e}")
     
-    # Use project coordinates if available, otherwise use centroid from union
+    # 1-mile distribution/BESS clips use an AOI outward buffer (see clip SQL). Pin/centroid only
+    # used for transmission/substation radius queries.
+    center_point = aoi_union.centroid
+    center_lat = float(center_point.y)
+    center_lng = float(center_point.x)
+    logger.info(
+        f"AOI centroid for 5mi transmission/substation search: lat={center_lat}, lng={center_lng}"
+    )
     if project_coordinates and len(project_coordinates) == 2:
-        center_lat = float(project_coordinates[0])
-        center_lng = float(project_coordinates[1])
-        logger.info(f"Using stored project center point: lat={center_lat}, lng={center_lng}")
-    else:
-        # Fallback to centroid from union
-        center_point = aoi_union.centroid
-        center_lat = center_point.y
-        center_lng = center_point.x
-        logger.info(f"Using calculated center point: lat={center_lat}, lng={center_lng}")
+        pin_lat = float(project_coordinates[0])
+        pin_lng = float(project_coordinates[1])
+        try:
+            from shapely.geometry import Point
+
+            pin_dist_mi = (
+                center_point.distance(Point(pin_lng, pin_lat)) * 69.0
+            )  # rough degrees→miles at US latitudes
+            if pin_dist_mi > 0.25:
+                logger.info(
+                    f"Project pin is ~{pin_dist_mi:.2f} mi from AOI centroid; "
+                    "electrical 1mi clips use AOI centroid (not pin)"
+                )
+        except Exception:
+            pass
 
     # Get service territories first (applies to all project types)
     try:
@@ -945,6 +1001,7 @@ def electricinfra(
             logger.info("Processing small project electrical infrastructure with parallel queries")
             queries = [
                 ("distribution", boundary_wkb_hex, center_lat, center_lng, 1.0),
+                ("bess_distribution", boundary_wkb_hex, center_lat, center_lng, 1.0),
                 ("transmission", boundary_wkb_hex, center_lat, center_lng, 5.0, True),
                 ("substations", boundary_wkb_hex, center_lat, center_lng, 5.0),
             ]
@@ -953,6 +1010,7 @@ def electricinfra(
             logger.info("Processing large project electrical infrastructure with parallel queries")
             queries = [
                 ("distribution", boundary_wkb_hex, center_lat, center_lng, 1.0),
+                ("bess_distribution", boundary_wkb_hex, center_lat, center_lng, 1.0),
                 ("transmission", boundary_wkb_hex, center_lat, center_lng, 5.0, True),
                 ("substations", boundary_wkb_hex, center_lat, center_lng, 5.0),
             ]
@@ -979,6 +1037,8 @@ def electricinfra(
                         key = f"transmission_{int(query_result['args'][0])}mi"
                     elif query_result["type"] == "distribution":
                         key = f"distribution_{int(query_result['args'][0])}mi"
+                    elif query_result["type"] == "bess_distribution":
+                        key = f"bess_distribution_{int(query_result['args'][0])}mi"
                     else:
                         key = f"{query_result['type']}_{int(query_result['args'][0])}mi"
                     
@@ -995,11 +1055,15 @@ def electricinfra(
         if mw_ac < 10:
             # SMALL PROJECT PROCESSING
             distribution_1mi = query_results.get("distribution_1mi", {"type": "FeatureCollection", "features": []})
+            bess_distribution_1mi = query_results.get(
+                "bess_distribution_1mi", {"type": "FeatureCollection", "features": []}
+            )
             transmission_5mi = query_results.get("transmission_5mi", {"type": "FeatureCollection", "features": []})
             substations_5mi = query_results.get("substations_5mi", {"type": "FeatureCollection", "features": []})
             
             result.update({
                 "distribution_1mi": distribution_1mi,
+                "bess_distribution_1mi": bess_distribution_1mi,
                 "transmission_5mi": transmission_5mi,
                 "substations_5mi": substations_5mi
             })
@@ -1007,6 +1071,9 @@ def electricinfra(
         else:
             # LARGE PROJECT PROCESSING
             distribution_1mi = query_results.get("distribution_1mi", {"type": "FeatureCollection", "features": []})
+            bess_distribution_1mi = query_results.get(
+                "bess_distribution_1mi", {"type": "FeatureCollection", "features": []}
+            )
             transmission_5mi = query_results.get("transmission_5mi", {"type": "FeatureCollection", "features": []})
             substations_5mi = query_results.get("substations_5mi", {"type": "FeatureCollection", "features": []})
             
@@ -1015,6 +1082,7 @@ def electricinfra(
             
             result.update({
                 "distribution_1mi": distribution_1mi,
+                "bess_distribution_1mi": bess_distribution_1mi,
                 "transmission_5mi": transmission_5mi,
                 "substations_5mi": substations_5mi,
                 "gen_tie_distance_miles": gen_tie_distance
