@@ -1709,9 +1709,10 @@ export const LayerPanel = ({ isOpen, onClose, map, layerStates: propLayerStates,
                 popoverContent={
                   <LayerInfoContent
                     title="Opportunity Zones Layer Info"
-                    legendItems={[{ color: '#6DE1D2', label: 'Federal and State Opportunity Zones' }]
-                    
-                  }
+                    legendItems={[
+                      { color: '#6DE1D2', label: 'Federal Opportunity Zones' },
+                      { color: '#3B82F6', label: 'State Opportunity Zones' },
+                    ]}
                     dataSource="EPSA Federal and State Opportunity Zones"
                   />
                 }

@@ -14,8 +14,9 @@ consistent fonts, and asterisk removal.
 
 import logging
 import base64
+import os
 import re
-from typing import List, Optional, Any
+from typing import List, Optional, Sequence, Tuple, Any
 from io import BytesIO
 from xml.sax.saxutils import escape
 from reportlab.lib.units import inch
@@ -39,6 +40,93 @@ except ImportError:
     from pdf_constants import TARGET_WIDTH, TARGET_HEIGHT
 
 logger = logging.getLogger(__name__)
+
+FEDERAL_OPPORTUNITY_ZONE_LEGEND = (
+    "Opportunity Zones",
+    (("#6DE1D2", "Federal Opportunity Zones"),),
+)
+STATE_OPPORTUNITY_ZONE_LEGEND = (
+    "State Opportunity Zones",
+    (("#3B82F6", "State Opportunity Zone"),),
+)
+
+
+def _legend_font(size: int, bold: bool = False):
+    from PIL import ImageFont
+
+    regular = (
+        "C:/Windows/Fonts/arial.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    )
+    bold_faces = (
+        "C:/Windows/Fonts/arialbd.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    )
+    for path in bold_faces if bold else regular:
+        if os.path.exists(path):
+            return ImageFont.truetype(path, size)
+    return ImageFont.load_default()
+
+
+def _corner_has_legend(image) -> bool:
+    """Skip a second stamp when the screenshot capture already drew the legend."""
+    width, height = image.size
+    if width < 120 or height < 80:
+        return False
+    crop = image.crop((width - 280, height - 130, width - 12, height - 12)).convert("RGB")
+    pixels = list(crop.getdata())
+    if not pixels:
+        return False
+    white = sum(1 for red, green, blue in pixels if red > 220 and green > 220 and blue > 220)
+    return white / len(pixels) > 0.2
+
+
+def stamp_opportunity_zone_legend(
+    image_stream: BytesIO,
+    title: str,
+    items: Sequence[Tuple[str, str]],
+) -> BytesIO:
+    """Draw the opportunity-zone legend onto the map image used in the PDF."""
+    from PIL import Image, ImageDraw
+
+    image_stream.seek(0)
+    image = Image.open(image_stream).convert("RGBA")
+    if not _corner_has_legend(image):
+        title_font = _legend_font(14, bold=True)
+        label_font = _legend_font(12)
+        measure = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+        label_width = max(measure.textlength(label, font=label_font) for _, label in items)
+        title_width = measure.textlength(title, font=title_font)
+        box_width = int(max(title_width, label_width + 28) + 24)
+        box_height = 18 + 22 * len(items) + 16
+        margin = 16
+        left = max(margin, image.width - box_width - margin)
+        top = max(margin, image.height - box_height - margin)
+        overlay = Image.new("RGBA", image.size, (0, 0, 0, 0))
+        draw = ImageDraw.Draw(overlay)
+        draw.rectangle(
+            (left, top, left + box_width, top + box_height),
+            fill=(255, 255, 255, 235),
+            outline=(0, 0, 0, 255),
+        )
+        draw.text((left + 10, top + 8), title, font=title_font, fill=(0, 0, 0, 255))
+        for index, (color, label) in enumerate(items):
+            item_top = top + 30 + index * 22
+            red = int(color[1:3], 16)
+            green = int(color[3:5], 16)
+            blue = int(color[5:7], 16)
+            draw.rectangle(
+                (left + 10, item_top, left + 26, item_top + 12),
+                fill=(red, green, blue, 255),
+                outline=(0, 0, 0, 255),
+            )
+            draw.text((left + 34, item_top - 2), label, font=label_font, fill=(0, 0, 0, 255))
+        image = Image.alpha_composite(image, overlay)
+
+    output = BytesIO()
+    image.convert("RGB").save(output, format="PNG")
+    output.seek(0)
+    return output
 
 def clean_asterisks(text: str) -> str:
     """Remove all asterisk formatting from text."""
@@ -442,6 +530,7 @@ class FinancialIncentivesProcessor(BasePDFProcessor):
         if section.opportunityZonesScreenshot:
             img_stream = self.decode_and_save_image(section.opportunityZonesScreenshot)
             if img_stream:
+                img_stream = stamp_opportunity_zone_legend(img_stream, *FEDERAL_OPPORTUNITY_ZONE_LEGEND)
                 page_width = letter[0] - 1.5*inch
                 scale_factor = page_width / TARGET_WIDTH
                 scaled_height = TARGET_HEIGHT * scale_factor
@@ -483,6 +572,7 @@ class FinancialIncentivesProcessor(BasePDFProcessor):
         if section.stateOpportunityZonesScreenshot:
             img_stream = self.decode_and_save_image(section.stateOpportunityZonesScreenshot)
             if img_stream:
+                img_stream = stamp_opportunity_zone_legend(img_stream, *STATE_OPPORTUNITY_ZONE_LEGEND)
                 page_width = letter[0] - 1.5 * inch
                 scale_factor = page_width / TARGET_WIDTH
                 scaled_height = TARGET_HEIGHT * scale_factor

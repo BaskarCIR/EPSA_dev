@@ -851,9 +851,47 @@ class TestFinancialIncentiveMapColors:
         assert {
             feature["properties"]["census_tract"] for feature in zone_features
         } == {"Census Tract 9603", "Census Tract 9604"}
-        assert {feature["properties"]["fillColor"] for feature in zone_features} == {"#6DE1D2"}
+        assert {feature["properties"]["fillColor"] for feature in zone_features} == {"#3B82F6"}
         assert any("circle" in layer for layer in config["layers"])
         assert config["legend"] == {
             "title": "State Opportunity Zones",
-            "items": [{"color": "#6DE1D2", "label": "State Opportunity Zone"}],
+            "items": [{"color": "#3B82F6", "label": "State Opportunity Zone"}],
+        }
+
+    def test_federal_opportunity_zones_screenshot_uses_legend_colors(self, sample_geojson):
+        federal = _polygon_feature({"census_tract": "1825.01", "fillColor": "#6DE1D2"})
+        state_zone = _polygon_feature({
+            "census_tract": "1825.02",
+            "project_relationship": "intersects",
+            "fillColor": "#3B82F6",
+        })
+        nearby = _polygon_feature({
+            "census_tract": "9999",
+            "project_relationship": "within_one_mile",
+        })
+        config = _make_config(
+            "financial_incentives",
+            "opportunity-zones",
+            sample_geojson,
+            {
+                "data": {
+                    "opportunityZones": {"features": [federal]},
+                    "stateOpportunityZones": {"features": [state_zone, nearby]},
+                }
+            },
+        )
+
+        zone_features = [
+            feature for feature in _layer_features(config)
+            if (feature.get("properties") or {}).get("census_tract")
+        ]
+        by_tract = {feature["properties"]["census_tract"]: feature["properties"] for feature in zone_features}
+        assert set(by_tract) == {"1825.01"}
+        assert by_tract["1825.01"]["fillColor"] == "#6DE1D2"
+        assert by_tract["1825.01"]["strokeColor"] == "#096B68"
+        assert config["legend"] == {
+            "title": "Opportunity Zones",
+            "items": [
+                {"color": "#6DE1D2", "label": "Federal Opportunity Zones"},
+            ],
         }

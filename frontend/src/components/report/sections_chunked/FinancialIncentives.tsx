@@ -57,8 +57,8 @@ export const FinancialIncentives: React.FC<Props> = ({ data, screenshots = {} })
     "Likely Qualifies": "#99E2C1",
     "Potentially Qualifies": "#F9E39A",
     "Unlikely to Qualify": "#FF0000",
-    "Federal Opportunity Zones": "#3B82F6",
-    "State Opportunity Zones": "#6DE1D2",
+    "Federal Opportunity Zones": "#6DE1D2",
+    "State Opportunity Zones": "#3B82F6",
   };
 
   const getDisplayName = (layer: string) => {
@@ -93,7 +93,7 @@ export const FinancialIncentives: React.FC<Props> = ({ data, screenshots = {} })
       });
       return Array.from(symSet);
     } else if (financialTab === 'opportunity-zones') {
-      return ['Federal Opportunity Zones', 'State Opportunity Zones'];
+      return ['Federal Opportunity Zones'];
     }
     return [];
   };
@@ -217,15 +217,19 @@ export const FinancialIncentives: React.FC<Props> = ({ data, screenshots = {} })
               <div className="relative w-full" style={{ paddingBottom: '56.25%' }}>
                 <div className="absolute inset-0 bg-muted/50 rounded-lg flex items-center justify-center border overflow-hidden">
                   <img src={screenshots['opportunity-zones']} alt="Opportunity Zones Map" className="w-full h-full object-contain" />
-                </div>
-              </div>
-              <div className="flex flex-col gap-2 mt-4">
-                {currentTabLayerNames.map(layer => (
-                  <div key={layer} className="flex items-center gap-2">
-                    <span className="inline-block w-4 h-4 rounded" style={{ backgroundColor: financialIncentivesColorMap[layer] }} />
-                    <span className="text-sm">{getDisplayName(layer)}</span>
+                  <div className="absolute bottom-3 right-3 z-10 rounded border border-black bg-white/95 px-3 py-2 text-black shadow-sm">
+                    <div className="mb-1 text-xs font-semibold">Opportunity Zones</div>
+                    {['Federal Opportunity Zones'].map((layer) => (
+                      <div key={layer} className="mt-1 flex items-center gap-2">
+                        <span
+                          className="inline-block h-3 w-4 border border-black"
+                          style={{ backgroundColor: financialIncentivesColorMap[layer] }}
+                        />
+                        <span className="text-xs">{layer}</span>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                </div>
               </div>
             </div>
           )}

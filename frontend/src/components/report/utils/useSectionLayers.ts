@@ -3978,31 +3978,31 @@ export const useSectionLayers = ({
           });
 
           mapInstance.addLayer({
-            id: 'opportunity-zones-federal-fill',
-            type: 'fill',
-            source: 'opportunity-zones-combined-source',
-            filter: ['==', ['get', 'zone_type'], 'federal'],
-            paint: { 'fill-color': '#3B82F6', 'fill-opacity': 0.32 },
-          });
-          mapInstance.addLayer({
-            id: 'opportunity-zones-federal-outline',
-            type: 'line',
-            source: 'opportunity-zones-combined-source',
-            filter: ['==', ['get', 'zone_type'], 'federal'],
-            paint: { 'line-color': '#1D4ED8', 'line-width': 2 },
-          });
-          mapInstance.addLayer({
             id: 'opportunity-zones-state-fill',
             type: 'fill',
             source: 'opportunity-zones-combined-source',
             filter: ['==', ['get', 'zone_type'], 'state'],
-            paint: { 'fill-color': '#6DE1D2', 'fill-opacity': 0.32 },
+            paint: { 'fill-color': '#3B82F6', 'fill-opacity': 0.5 },
           });
           mapInstance.addLayer({
             id: 'opportunity-zones-state-outline',
             type: 'line',
             source: 'opportunity-zones-combined-source',
             filter: ['==', ['get', 'zone_type'], 'state'],
+            paint: { 'line-color': '#1D4ED8', 'line-width': 2 },
+          });
+          mapInstance.addLayer({
+            id: 'opportunity-zones-federal-fill',
+            type: 'fill',
+            source: 'opportunity-zones-combined-source',
+            filter: ['==', ['get', 'zone_type'], 'federal'],
+            paint: { 'fill-color': '#6DE1D2', 'fill-opacity': 0.5 },
+          });
+          mapInstance.addLayer({
+            id: 'opportunity-zones-federal-outline',
+            type: 'line',
+            source: 'opportunity-zones-combined-source',
+            filter: ['==', ['get', 'zone_type'], 'federal'],
             paint: { 'line-color': '#096B68', 'line-width': 2 },
           });
 

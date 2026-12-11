@@ -9,7 +9,7 @@
     <Name>epsa:us_s_opportunity_zone</Name>
     <UserStyle>
       <Title>State Opportunity Zones</Title>
-      <Abstract>Geometry-type rules keep point features as points and polygon features as polygons, using matching teal styling.</Abstract>
+      <Abstract>Geometry-type rules keep point features as points and polygon features as polygons, using the same blue styling as the report images.</Abstract>
       <FeatureTypeStyle>
         <Rule>
           <Name>polygons</Name>
@@ -31,11 +31,11 @@
           </ogc:Filter>
           <PolygonSymbolizer>
             <Fill>
-              <CssParameter name="fill">#6DE1D2</CssParameter>
+              <CssParameter name="fill">#3B82F6</CssParameter>
               <CssParameter name="fill-opacity">0.5</CssParameter>
             </Fill>
             <Stroke>
-              <CssParameter name="stroke">#096B68</CssParameter>
+              <CssParameter name="stroke">#1D4ED8</CssParameter>
               <CssParameter name="stroke-width">2</CssParameter>
               <CssParameter name="stroke-opacity">1.0</CssParameter>
             </Stroke>
@@ -64,11 +64,11 @@
               <Mark>
                 <WellKnownName>circle</WellKnownName>
                 <Fill>
-                  <CssParameter name="fill">#6DE1D2</CssParameter>
+                  <CssParameter name="fill">#3B82F6</CssParameter>
                   <CssParameter name="fill-opacity">0.5</CssParameter>
                 </Fill>
                 <Stroke>
-                  <CssParameter name="stroke">#096B68</CssParameter>
+                  <CssParameter name="stroke">#1D4ED8</CssParameter>
                   <CssParameter name="stroke-width">2</CssParameter>
                   <CssParameter name="stroke-opacity">1.0</CssParameter>
                 </Stroke>

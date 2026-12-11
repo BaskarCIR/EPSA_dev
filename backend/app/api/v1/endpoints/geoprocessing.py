@@ -2278,15 +2278,15 @@ async def get_opportunity_zones_report(request: FinancialIncentivesRequest, curr
         data = result.scalar()
         logger.info("Opportunity zones report query executed successfully.")
 
-        # Apply styling properties
-        OPPORTUNITY_ZONES_COLOR = "#6DE1D2"  # Teal color matching the layer panel
+        OPPORTUNITY_ZONES_COLOR = "#6DE1D2"
 
         if data and "features" in data:
             for feature in data["features"]:
                 feature["properties"]["fillColor"] = OPPORTUNITY_ZONES_COLOR
-                feature["properties"]["fillOpacity"] = 0.6
-                feature["properties"]["strokeColor"] = "#000000"
+                feature["properties"]["fillOpacity"] = 0.5
+                feature["properties"]["strokeColor"] = "#096B68"
                 feature["properties"]["strokeWidth"] = 2
+                feature["properties"]["zone_type"] = "federal"
                 feature["properties"]["dataSource"] = "CDFI Opportunity Zones"
 
         return data
@@ -2364,9 +2364,9 @@ async def get_state_opportunity_zones_report(request: FinancialIncentivesRequest
                         'geometry', ST_AsGeoJSON(ST_Force2D(oz.geom))::jsonb,
                         'properties', (to_jsonb(oz) - 'geom') || jsonb_build_object(
                             'layer_name', 'State Opportunity Zones',
-                            'fillColor', '#6DE1D2',
+                            'fillColor', '#3B82F6',
                             'fillOpacity', 0.5,
-                            'strokeColor', '#096B68',
+                            'strokeColor', '#1D4ED8',
                             'strokeWidth', 2,
                             'project_relationship', 'intersects'
                         )
