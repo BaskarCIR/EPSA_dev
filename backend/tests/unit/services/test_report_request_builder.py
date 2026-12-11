@@ -150,3 +150,59 @@ def test_financial_payload_uses_qualification_status_not_county_name():
     assert "Webb" not in by_type["Energy Community"]["layer_name"]
     tracts = [row["name"] for row in payload["opportunityZonesData"]["tableData"]]
     assert tracts == ["Census Tract 18.15", "Census Tract 17.10"]
+
+
+def test_financial_payload_preserves_state_opportunity_zones():
+    state_rows = [
+        {"state": "Georgia", "name": "Example area", "geometry_type": "Polygon"},
+        {"state": "North Carolina", "geometry_type": "Point"},
+    ]
+    payload = _normalize_financial_payload({
+        "financialIncentivesData": [],
+        "stateOpportunityZonesData": {
+            "features": state_rows,
+            "tableData": state_rows,
+        },
+    })
+
+    assert payload["stateOpportunityZonesData"]["features"] == state_rows
+    assert payload["stateOpportunityZonesData"]["tableData"] == state_rows
+
+
+def test_financial_pdf_export_includes_state_opportunity_zone_screenshot(monkeypatch):
+    monkeypatch.setattr(
+        "app.services.report_request_builder._resolve_screenshot_to_base64",
+        lambda value: f"data:image/jpeg;base64,{value}",
+    )
+    request = build_report_request(
+        {
+            "project_id": "project-1",
+            "project_type": "solar",
+            "sections": {
+                "financial_incentives": {
+                    "data": {
+                        "stateOpportunityZones": {
+                            "features": [
+                                {
+                                    "geometry": {"type": "Polygon", "coordinates": []},
+                                    "properties": {"state": "Georgia"},
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            "screenshots": {
+                "state-opportunity-zones": "projects/project-1/state-opportunity-zones.jpg",
+            },
+        },
+        "Project",
+        "Georgia",
+    )
+
+    financial_section = next(
+        section for section in request.sections if section.sectionName == "financial-incentives"
+    )
+    assert financial_section.stateOpportunityZonesScreenshot.endswith(
+        "projects/project-1/state-opportunity-zones.jpg"
+    )
