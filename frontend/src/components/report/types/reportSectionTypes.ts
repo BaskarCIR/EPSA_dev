@@ -7,6 +7,8 @@ export interface ReportSectionDetailsProps {
   error?: string | null;
   isLoading?: boolean;
   sections?: ReportSection[];
+  projectType?: string;
+  projectComponents?: string[];
 }
 
 export interface TransformedExecutiveSummaryData {

@@ -10,75 +10,83 @@
     <UserStyle>
       <Name>us_bess_distribution_line</Name>
       <Title>BESS Distribution Lines</Title>
-      <Abstract>Charging (green) and discharging (red). Line-focused symbology from zoom 12; no polygon fill (avoids broken fills on line-like utility geometry).</Abstract>
+      <Abstract>
+        Single-layer BESS symbology: one purple color for all categories.
+        LineString / MultiLineString get a solid stroke; Polygon / MultiPolygon
+        get a soft fill + hairline outline (avoids fishnet mesh on network grids).
+        Drawn from ~zoom 12.
+      </Abstract>
       <FeatureTypeStyle>
-        <!-- ~zoom 12 and closer. Wider tiles of this partitioned table time out. -->
+        <!-- All lines (LineString + MultiLineString), any category -->
         <Rule>
-          <Name>charging</Name>
-          <Title>Charging</Title>
+          <Name>bess-line</Name>
+          <Title>BESS Line</Title>
           <ogc:Filter>
-            <ogc:PropertyIsEqualTo>
-              <ogc:PropertyName>category</ogc:PropertyName>
-              <ogc:Literal>charging</ogc:Literal>
-            </ogc:PropertyIsEqualTo>
+            <ogc:Or>
+              <ogc:PropertyIsEqualTo>
+                <ogc:Function name="geometryType">
+                  <ogc:PropertyName>geom</ogc:PropertyName>
+                </ogc:Function>
+                <ogc:Literal>LineString</ogc:Literal>
+              </ogc:PropertyIsEqualTo>
+              <ogc:PropertyIsEqualTo>
+                <ogc:Function name="geometryType">
+                  <ogc:PropertyName>geom</ogc:PropertyName>
+                </ogc:Function>
+                <ogc:Literal>MultiLineString</ogc:Literal>
+              </ogc:PropertyIsEqualTo>
+            </ogc:Or>
           </ogc:Filter>
           <MaxScaleDenominator>150000</MaxScaleDenominator>
           <LineSymbolizer>
             <Stroke>
-              <CssParameter name="stroke">#16A34A</CssParameter>
+              <CssParameter name="stroke">#7C3AED</CssParameter>
               <CssParameter name="stroke-width">3</CssParameter>
               <CssParameter name="stroke-opacity">0.95</CssParameter>
               <CssParameter name="stroke-linejoin">round</CssParameter>
               <CssParameter name="stroke-linecap">round</CssParameter>
             </Stroke>
           </LineSymbolizer>
-          <!-- Outline only: National Grid and others often store feeders as lines or thin polygons; fill caused jagged green shards. -->
-          <PolygonSymbolizer>
-            <Fill>
-              <CssParameter name="fill-opacity">0</CssParameter>
-            </Fill>
-            <Stroke>
-              <CssParameter name="stroke">#16A34A</CssParameter>
-              <CssParameter name="stroke-width">3</CssParameter>
-              <CssParameter name="stroke-opacity">0.95</CssParameter>
-              <CssParameter name="stroke-linejoin">round</CssParameter>
-            </Stroke>
-          </PolygonSymbolizer>
         </Rule>
+
+        <!-- All polygons (Polygon + MultiPolygon), any category — soft fill, no thick mesh -->
         <Rule>
-          <Name>discharging</Name>
-          <Title>Discharging</Title>
+          <Name>bess-polygon</Name>
+          <Title>BESS Area</Title>
           <ogc:Filter>
-            <ogc:PropertyIsEqualTo>
-              <ogc:PropertyName>category</ogc:PropertyName>
-              <ogc:Literal>discharging</ogc:Literal>
-            </ogc:PropertyIsEqualTo>
+            <ogc:Or>
+              <ogc:PropertyIsEqualTo>
+                <ogc:Function name="geometryType">
+                  <ogc:PropertyName>geom</ogc:PropertyName>
+                </ogc:Function>
+                <ogc:Literal>Polygon</ogc:Literal>
+              </ogc:PropertyIsEqualTo>
+              <ogc:PropertyIsEqualTo>
+                <ogc:Function name="geometryType">
+                  <ogc:PropertyName>geom</ogc:PropertyName>
+                </ogc:Function>
+                <ogc:Literal>MultiPolygon</ogc:Literal>
+              </ogc:PropertyIsEqualTo>
+            </ogc:Or>
           </ogc:Filter>
           <MaxScaleDenominator>150000</MaxScaleDenominator>
-          <LineSymbolizer>
-            <Stroke>
-              <CssParameter name="stroke">#DC2626</CssParameter>
-              <CssParameter name="stroke-width">3</CssParameter>
-              <CssParameter name="stroke-opacity">0.95</CssParameter>
-              <CssParameter name="stroke-linejoin">round</CssParameter>
-              <CssParameter name="stroke-linecap">round</CssParameter>
-            </Stroke>
-          </LineSymbolizer>
           <PolygonSymbolizer>
             <Fill>
-              <CssParameter name="fill-opacity">0</CssParameter>
+              <CssParameter name="fill">#7C3AED</CssParameter>
+              <CssParameter name="fill-opacity">0.28</CssParameter>
             </Fill>
             <Stroke>
-              <CssParameter name="stroke">#DC2626</CssParameter>
-              <CssParameter name="stroke-width">3</CssParameter>
-              <CssParameter name="stroke-opacity">0.95</CssParameter>
-              <CssParameter name="stroke-linejoin">round</CssParameter>
+              <CssParameter name="stroke">#7C3AED</CssParameter>
+              <CssParameter name="stroke-width">0.4</CssParameter>
+              <CssParameter name="stroke-opacity">0.45</CssParameter>
             </Stroke>
           </PolygonSymbolizer>
         </Rule>
+
+        <!-- Fallback if geometryType does not match -->
         <Rule>
-          <Name>other</Name>
-          <Title>Other</Title>
+          <Name>bess-fallback</Name>
+          <Title>BESS</Title>
           <ElseFilter/>
           <MaxScaleDenominator>150000</MaxScaleDenominator>
           <LineSymbolizer>
@@ -86,19 +94,17 @@
               <CssParameter name="stroke">#7C3AED</CssParameter>
               <CssParameter name="stroke-width">3</CssParameter>
               <CssParameter name="stroke-opacity">0.95</CssParameter>
-              <CssParameter name="stroke-linejoin">round</CssParameter>
-              <CssParameter name="stroke-linecap">round</CssParameter>
             </Stroke>
           </LineSymbolizer>
           <PolygonSymbolizer>
             <Fill>
-              <CssParameter name="fill-opacity">0</CssParameter>
+              <CssParameter name="fill">#7C3AED</CssParameter>
+              <CssParameter name="fill-opacity">0.28</CssParameter>
             </Fill>
             <Stroke>
               <CssParameter name="stroke">#7C3AED</CssParameter>
-              <CssParameter name="stroke-width">3</CssParameter>
-              <CssParameter name="stroke-opacity">0.95</CssParameter>
-              <CssParameter name="stroke-linejoin">round</CssParameter>
+              <CssParameter name="stroke-width">0.4</CssParameter>
+              <CssParameter name="stroke-opacity">0.45</CssParameter>
             </Stroke>
           </PolygonSymbolizer>
         </Rule>

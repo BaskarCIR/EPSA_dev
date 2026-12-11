@@ -427,24 +427,17 @@ import { FLOOD_ZONE_REPORT_LEGEND } from '@/constants/floodZoneStyles';
             items: [
               { color: '#00FF00', label: 'Hosting Capacity Available' },
               { color: '#FF0000', label: 'No Hosting Capacity' },
-              { color: '#FF0000', label: '1-Mile Buffer Zone', isStroke: true, isDashed: true },
+              { color: '#FFD700', label: '1-Mile Buffer Zone', isStroke: true, isDashed: true },
             ]
           };
         case 'electrical-distribution-bess':
         case 'electrical-distribution-bess-charging':
-          return {
-            title: 'BESS Charging Distribution Lines',
-            items: [
-              { color: '#16A34A', label: 'Charging', isStroke: true },
-              { color: '#FF0000', label: '1-Mile Buffer Zone', isStroke: true, isDashed: true },
-            ]
-          };
         case 'electrical-distribution-bess-discharging':
           return {
-            title: 'BESS Discharging Distribution Lines',
+            title: 'BESS Distribution Lines',
             items: [
-              { color: '#DC2626', label: 'Discharging', isStroke: true },
-              { color: '#FF0000', label: '1-Mile Buffer Zone', isStroke: true, isDashed: true },
+              { color: '#7C3AED', label: 'BESS (lines and areas)', isStroke: true },
+              { color: '#FFD700', label: '1-Mile Buffer Zone', isStroke: true, isDashed: true },
             ]
           };
         case 'electrical-transmission':
@@ -452,7 +445,7 @@ import { FLOOD_ZONE_REPORT_LEGEND } from '@/constants/floodZoneStyles';
             title: 'Transmission Infrastructure',
             items: [
               { color: '#00FF00', label: 'Transmission Lines (within 5 mi)', isStroke: true },
-              { color: '#DC143C', label: '5-Mile Buffer Zone', isStroke: true, isDashed: true }
+              { color: '#FFD700', label: '5-Mile Buffer Zone', isStroke: true, isDashed: true }
             ]
           };
         case 'electrical-substations':
@@ -460,7 +453,7 @@ import { FLOOD_ZONE_REPORT_LEGEND } from '@/constants/floodZoneStyles';
             title: 'Electrical Substations',
             items: [
               { color: '#FFD700', label: 'Electrical Substations', isStroke: false },
-              { color: '#FF0000', label: '5-Mile Buffer Zone', isStroke: true, isDashed: true },
+              { color: '#FFD700', label: '5-Mile Buffer Zone', isStroke: true, isDashed: true },
             ]
           };
          case 'electrical-service-territory':

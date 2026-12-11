@@ -569,12 +569,8 @@ export const SECTION_CONFIGS: SectionConfig[] = [
         name: "Distribution Lines — Solar"
       },
       {
-        id: "distribution-bess-charging",
-        name: "BESS Dist. — Charging"
-      },
-      {
-        id: "distribution-bess-discharging",
-        name: "BESS Dist. — Discharging"
+        id: "distribution-bess",
+        name: "BESS Distribution Lines"
       },
       {
         id: "transmission",

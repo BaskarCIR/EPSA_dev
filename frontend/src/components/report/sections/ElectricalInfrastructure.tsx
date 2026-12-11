@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { ShimmerEffect } from '../components/shimmer';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Legend } from '../components/Legend';
 import { useReportStore } from '../../../stores/reportStore';
 import { useTabContext } from '../contexts/TabContext';
 import { ElectricalInfrastructureApiData } from '../types/reportSectionTypes';
+import { hasProjectType, type ProjectType } from '@/constants/projectTypes';
 
 
 // Define types for the feature properties
@@ -60,7 +61,15 @@ interface Feature<T> {
   properties: T | null;
 }
 
-export const ElectricalInfrastructure: React.FC = () => {
+interface ElectricalInfrastructureLegacyProps {
+  projectType?: string;
+  projectComponents?: string[];
+}
+
+export const ElectricalInfrastructure: React.FC<ElectricalInfrastructureLegacyProps> = ({
+  projectType,
+  projectComponents,
+}) => {
   const sections = useReportStore((state) => state.reportData.sections);
   const screenshots = useReportStore((state) => state.reportData.screenshots) as Record<string, string>;
   
@@ -68,6 +77,16 @@ export const ElectricalInfrastructure: React.FC = () => {
   const sectionData = sections['electrical'];
   const electricalInfraData = sectionData?.data as ElectricalInfrastructureApiData;
   console.log('electricalInfraData', electricalInfraData);
+
+  const typeFields = useMemo(
+    () => ({
+      projectType: projectType as ProjectType | undefined,
+      projectComponents: projectComponents as ProjectType[] | undefined,
+    }),
+    [projectType, projectComponents],
+  );
+  // Legacy UI has no BESS distribution tab; still hide solar distribution for BESS-only / DC+BESS.
+  const includesSolar = hasProjectType(typeFields, 'solar');
 
   const [selectedInfraTab, setSelectedInfraTab] = useState<string>('service-territory');
   const { setCurrentTab } = useTabContext();
@@ -82,6 +101,13 @@ export const ElectricalInfrastructure: React.FC = () => {
   useEffect(() => {
     setCurrentTab('service-territory');
   }, [setCurrentTab]);
+
+  useEffect(() => {
+    if (!includesSolar && selectedInfraTab === 'distribution') {
+      setSelectedInfraTab('service-territory');
+      setCurrentTab('service-territory');
+    }
+  }, [includesSolar, selectedInfraTab, setCurrentTab]);
 
   // Debug: Log distribution line data structure
   useEffect(() => {
@@ -113,7 +139,9 @@ export const ElectricalInfrastructure: React.FC = () => {
         className="space-y-4"
       >
         <div className="bg-muted p-2 rounded-lg">
-  <TabsList className="grid w-full grid-cols-6 items-stretch gap-1">
+  <TabsList
+    className={`grid w-full items-stretch gap-1 ${includesSolar ? 'grid-cols-6' : 'grid-cols-5'}`}
+  >
     <TabsTrigger
       value="service-territory"
       className="!grid !h-full !p-0 place-items-center px-2 py-2 text-center text-xs transform -translate-y-1 leading-tight"
@@ -135,12 +163,14 @@ export const ElectricalInfrastructure: React.FC = () => {
       {"Interconnection\nQueue"}
     </TabsTrigger>
 
-    <TabsTrigger
-      value="distribution"
-      className="!grid !h-full !p-0 place-items-center px-2 py-2 text-center text-xs transform -translate-y-1 whitespace-pre-line leading-tight"
-    >
-      {"Distribution\nLines"}
-    </TabsTrigger>
+    {includesSolar && (
+      <TabsTrigger
+        value="distribution"
+        className="!grid !h-full !p-0 place-items-center px-2 py-2 text-center text-xs transform -translate-y-1 whitespace-pre-line leading-tight"
+      >
+        {"Distribution\nLines"}
+      </TabsTrigger>
+    )}
 
     <TabsTrigger
       value="transmission"
@@ -502,6 +532,7 @@ export const ElectricalInfrastructure: React.FC = () => {
           )}
         </TabsContent>
         
+        {includesSolar && (
         <TabsContent value="distribution">
           <div className="space-y-4">
             {electricalInfraData.capacity_mw_ac != null &&
@@ -716,6 +747,7 @@ export const ElectricalInfrastructure: React.FC = () => {
             </div>
           </div>
         </TabsContent>
+        )}
       
         <TabsContent value="transmission">
           {/* wrap the whole panel */}

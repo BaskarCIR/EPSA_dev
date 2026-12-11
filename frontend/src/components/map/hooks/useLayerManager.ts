@@ -61,7 +61,7 @@ import { auth } from '@/lib/firebase';
 import { FiberOpticCablePopup, processFiberOpticCableProperties } from '../popup/FiberOpticCablePopup';
 import * as turf from '@turf/turf';
 import { toast } from 'sonner';
-import { processBessDistributionLineProperties } from '../popup/BessDistributionLinePopup';
+import { processBessDistributionLineFeatureGroups } from '../popup/BessDistributionLinePopup';
 import { processDatasetProperties, processWindSpeedProperties } from '../popup/DatasetPopup';
 import { ensureHighlightLayer, showHighlight } from '../mapHighlight';
 
@@ -81,17 +81,10 @@ const DATASET_WMS_LAYERS: Record<string, {
   mines: { layerId: 'us-mines-layer', geoserverLayer: 'epsa:us_s_mining', title: 'Mine' },
   mineralResources: { layerId: 'mineral-resources-layer', geoserverLayer: 'epsa:us_f_mineral_resource', title: 'Mineral Resource' },
   waterWells: { layerId: 'water-wells-layer', geoserverLayer: 'epsa:us_f_waterwells', title: 'Water Well' },
-  bessDistributionLineCharging: {
-    layerId: 'bess-distribution-line-charging-layer',
+  bessDistributionLine: {
+    layerId: 'bess-distribution-line-layer',
     geoserverLayer: 'epsa:us_bess_distribution_line',
-    title: 'BESS Distribution Line (Charging)',
-    cqlFilter: "category='charging'",
-  },
-  bessDistributionLineDischarging: {
-    layerId: 'bess-distribution-line-discharging-layer',
-    geoserverLayer: 'epsa:us_bess_distribution_line',
-    title: 'BESS Distribution Line (Discharging)',
-    cqlFilter: "category='discharging'",
+    title: 'BESS Distribution Line',
   },
   windSpeed: { layerId: 'asce-wind-speed-layer', geoserverLayer: 'epsa:ASCE722_Wind_RC_I_IV_Vmph', title: 'Wind Speed', style: 'asce722_wind_rc_ii' },
 };
@@ -338,8 +331,7 @@ export const useLayerManager = (
     openInfraMap: false,
     transmissionLines: false,
     distributionLines: false,
-    bessDistributionLineCharging: false,
-    bessDistributionLineDischarging: false,
+    bessDistributionLine: false,
     distributionNetworkCoverage: false,
     seiaData: false,
     substations: false,
@@ -2501,27 +2493,42 @@ const handleNCEDClick = useCallback(async (e: mapboxgl.MapMouseEvent) => {
         X: String(Math.round(e.point.x)),
         Y: String(Math.round(e.point.y)),
         BUFFER: '10',
-        FEATURE_COUNT: '5',
+        FEATURE_COUNT: key === 'bessDistributionLine' ? '20' : '5',
       });
       const response = await fetchGeoserver(`${GEOSERVER_BASE_URL}/wms?${params.toString()}`);
       if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
       const data = await response.json();
 
-      const f = (data?.features || [])[0];
-      if (!f || !currentClickIdRef.current) return;
+      const features = (data?.features || []) as any[];
+      if (!features.length || !currentClickIdRef.current) return;
+
+      const isBessDistributionLine = key === 'bessDistributionLine';
+
+      if (isBessDistributionLine) {
+        // Collapse many overlapping hits into at most Charging + Discharging
+        // (plus a rare "other" tab). Sub-categories become sections inside each tab.
+        const tabs = processBessDistributionLineFeatureGroups(features);
+        tabs.forEach((tab) => {
+          submitClickResult(currentClickIdRef.current as number, {
+            key: tab.key,
+            title: tab.title,
+            feature: tab.feature,
+            grouped: tab.grouped,
+          });
+        });
+        return;
+      }
+
+      const f = features[0];
       const props = (f.properties || {}) as Record<string, any>;
-      const isBessDistributionLine =
-        key === 'bessDistributionLineCharging' || key === 'bessDistributionLineDischarging';
       const grouped = key === 'windSpeed'
         ? processWindSpeedProperties(props)
-        : isBessDistributionLine
-          ? processBessDistributionLineProperties(props)
-          : processDatasetProperties(cfg.title, props);
+        : processDatasetProperties(cfg.title, props);
       if (!Object.keys(grouped).length) return;
       submitClickResult(currentClickIdRef.current, {
         key,
         title:
-          isBessDistributionLine || key === 'windSpeed'
+          key === 'windSpeed'
             ? cfg.title
             : (props.name || props.site_name || props.well_name) || cfg.title,
         feature: f as any,

@@ -179,11 +179,13 @@ class TestElectricalConfig:
     def test_bess_distribution_config_has_layers(self, sample_geojson):
         data = {"data": {"bess_distribution_1mi": {"type": "FeatureCollection", "features": [
             {"type": "Feature", "geometry": {"type": "LineString", "coordinates": [[-98.3, 29.2], [-98.2, 29.3]]}, "properties": {"category": "charging"}},
+            {"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [[[-98.3, 29.2], [-98.2, 29.2], [-98.2, 29.3], [-98.3, 29.3], [-98.3, 29.2]]]}, "properties": {"category": "discharging"}},
         ]}}}
-        config = _make_config("electrical", "distribution-bess-charging", sample_geojson, data)
+        config = _make_config("electrical", "distribution-bess", sample_geojson, data)
         assert len(config["layers"]) >= 1
 
     def test_bess_distribution_buffer_is_1_mile(self):
+        assert BUFFER_MILES["electrical"]["distribution-bess"] == 1
         assert BUFFER_MILES["electrical"]["distribution-bess-charging"] == 1
         assert BUFFER_MILES["electrical"]["distribution-bess-discharging"] == 1
 

@@ -26,6 +26,39 @@ from app.services.geoserver_service import geoserver_service
 
 logger = logging.getLogger(__name__)
 
+# Mirrors frontend electricalDistributionDisplayLimit.ts (map + table + screenshots).
+ELECTRICAL_DISTRIBUTION_DISPLAY_LIMIT = 100
+
+
+def _distance_from_edge_from_props(props: Optional[Dict[str, Any]]) -> float:
+    if not isinstance(props, dict):
+        return float("inf")
+    raw = props.get("distance_from_edge")
+    if isinstance(raw, (int, float)):
+        val = float(raw)
+        return val if not math.isnan(val) else float("inf")
+    if isinstance(raw, str) and raw.strip():
+        try:
+            val = float(raw)
+            return val if not math.isnan(val) else float("inf")
+        except ValueError:
+            return float("inf")
+    return float("inf")
+
+
+def _limit_electrical_distribution_features(
+    features: List[Dict[str, Any]],
+    limit: int = ELECTRICAL_DISTRIBUTION_DISPLAY_LIMIT,
+) -> List[Dict[str, Any]]:
+    """Same policy as frontend limitFeaturesForDisplay: nearest to site edge first."""
+    valid = [f for f in features if isinstance(f, dict)]
+    sorted_feats = sorted(
+        valid,
+        key=lambda f: _distance_from_edge_from_props(f.get("properties") or {}),
+    )
+    return sorted_feats[:limit]
+
+
 # AOI (Project Area) color - matches frontend
 AOI_COLOR = "#FF8C00"
 AOI_FILL_OPACITY = 0.0
@@ -35,6 +68,7 @@ AOI_LINE_WIDTH = 2
 BUFFER_MILES: Dict[str, Dict[str, float]] = {
     "electrical": {
         "distribution": 1,
+        "distribution-bess": 1,
         "distribution-bess-charging": 1,
         "distribution-bess-discharging": 1,
         "transmission": 5,
@@ -410,6 +444,7 @@ def _resolve_buffer_geom_for_section(
 ) -> Optional[Dict[str, Any]]:
     if section_id == "electrical" and tab_id in (
         "distribution",
+        "distribution-bess",
         "distribution-bess-charging",
         "distribution-bess-discharging",
     ):
@@ -1265,8 +1300,9 @@ LEGEND_DATA: Dict[Tuple[str, Optional[str]], Dict[str, Any]] = {
     ("constraint_map_analysis", None): {"title": "Constraint Map Layers", "items": [{"color": "#0066CC", "label": "Wetlands"}, {"color": "#87CEEB", "label": "Floodlands"}, {"color": "#FF8C00", "label": "Buildable Areas"}]},
     ("electrical", "service-territory"): {"title": "Service Territories", "items": [{"color": "#FF0000", "label": "Service Territory 1"}, {"color": "#00FF00", "label": "Service Territory 2"}, {"color": "#0000FF", "label": "Service Territory 3"}]},
     ("electrical", "distribution"): {"title": "Distribution Infrastructure", "items": [{"color": "#00FF00", "label": "Hosting Capacity Available"}, {"color": "#FF0000", "label": "No Hosting Capacity"}, {"color": "#FFD700", "label": "1-Mile Buffer Zone", "isStroke": True, "isDashed": True}]},
-    ("electrical", "distribution-bess-charging"): {"title": "BESS Charging Distribution Lines", "items": [{"color": "#16A34A", "label": "Charging", "isStroke": True}, {"color": "#FFD700", "label": "1-Mile Buffer Zone", "isStroke": True, "isDashed": True}]},
-    ("electrical", "distribution-bess-discharging"): {"title": "BESS Discharging Distribution Lines", "items": [{"color": "#DC2626", "label": "Discharging", "isStroke": True}, {"color": "#FFD700", "label": "1-Mile Buffer Zone", "isStroke": True, "isDashed": True}]},
+    ("electrical", "distribution-bess"): {"title": "BESS Distribution Lines", "items": [{"color": "#7C3AED", "label": "BESS (lines and areas)", "isStroke": True}, {"color": "#FFD700", "label": "1-Mile Buffer Zone", "isStroke": True, "isDashed": True}]},
+    ("electrical", "distribution-bess-charging"): {"title": "BESS Distribution Lines", "items": [{"color": "#7C3AED", "label": "BESS (lines and areas)", "isStroke": True}, {"color": "#FFD700", "label": "1-Mile Buffer Zone", "isStroke": True, "isDashed": True}]},
+    ("electrical", "distribution-bess-discharging"): {"title": "BESS Distribution Lines", "items": [{"color": "#7C3AED", "label": "BESS (lines and areas)", "isStroke": True}, {"color": "#FFD700", "label": "1-Mile Buffer Zone", "isStroke": True, "isDashed": True}]},
     ("electrical", "transmission"): {"title": "Transmission Infrastructure", "items": [{"color": "#00FF00", "label": "Transmission Lines (within 5 mi)", "isStroke": True}, {"color": "#FFD700", "label": "5-Mile Buffer Zone", "isStroke": True, "isDashed": True}]},
     ("electrical", "substations"): {"title": "Electrical Substations", "items": [{"color": "#FFD700", "label": "Electrical Substations"}, {"color": "#FFD700", "label": "5-Mile Buffer Zone", "isStroke": True, "isDashed": True}]},
     ("power_plants", None): {"title": "Power Plants", "items": [
@@ -1878,16 +1914,27 @@ def build_map_config(
             layers.append({"data": overlay, "circle": {"circle-radius": 6, "circle-color": cap_expr, "circle-stroke-color": "#000000", "circle-stroke-width": 1}, "filter": ["match", ["geometry-type"], ["Point", "MultiPoint"], True, False]})
             layers.append({"data": overlay, "paint": {"fill-color": cap_expr, "fill-opacity": 0.5}})
     elif section_id == "electrical" and tab_id in (
+        "distribution-bess",
         "distribution-bess-charging",
         "distribution-bess-discharging",
     ):
         overlay = _extract_generic_overlay(section_id, data, tab_id)
         if overlay and overlay.get("features"):
-            line_color = "#16A34A" if tab_id == "distribution-bess-charging" else "#DC2626"
+            line_color = "#7C3AED"
             layers.append({
                 "data": overlay,
                 "line": {"line-color": line_color, "line-width": 3, "line-opacity": 1},
                 "filter": ["match", ["geometry-type"], ["LineString", "MultiLineString"], True, False],
+            })
+            layers.append({
+                "data": overlay,
+                "paint": {"fill-color": line_color, "fill-opacity": 0.28},
+                "filter": ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], True, False],
+            })
+            layers.append({
+                "data": overlay,
+                "line": {"line-color": line_color, "line-width": 0.8, "line-opacity": 0.45},
+                "filter": ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], True, False],
             })
     elif section_id == "electrical" and tab_id == "transmission":
         overlay = _extract_generic_overlay(section_id, data, tab_id)
@@ -2597,37 +2644,50 @@ def _extract_generic_overlay(
         if isinstance(analysis, dict) and "conservation_features" in analysis:
             return {"type": "FeatureCollection", "features": analysis.get("conservation_features", [])}
     if section_id == "electrical" and tab_id:
-        bess_category_by_tab = {
-            "distribution-bess-charging": "charging",
-            "distribution-bess-discharging": "discharging",
-        }
-        if tab_id in bess_category_by_tab:
+        # Option B: unified tab returns all BESS features. Legacy charging/discharging
+        # tab ids still filter for old screenshot jobs.
+        if tab_id in (
+            "distribution-bess",
+            "distribution-bess-charging",
+            "distribution-bess-discharging",
+        ):
             val = data.get("bess_distribution_1mi")
             if isinstance(val, dict) and isinstance(val.get("features"), list):
-                want = bess_category_by_tab[tab_id]
-                def _bess_cat(props: dict) -> str:
-                    if not isinstance(props, dict):
-                        return ""
-                    direct = props.get("category") or props.get("Category") or props.get("CATEGORY")
-                    if direct:
-                        low = str(direct).lower()
-                        if "discharg" in low:
-                            return "discharging"
-                        if "charg" in low:
-                            return "charging"
-                        return low
-                    sub = str(props.get("sub_category") or "").lower()
-                    if "discharg" in sub:
-                        return "discharging"
-                    if "charg" in sub:
-                        return "charging"
-                    return ""
+                features = [f for f in val.get("features") or [] if isinstance(f, dict)]
+                if tab_id != "distribution-bess":
+                    want = (
+                        "charging"
+                        if tab_id == "distribution-bess-charging"
+                        else "discharging"
+                    )
 
-                features = [
-                    f for f in val.get("features") or []
-                    if isinstance(f, dict) and _bess_cat(f.get("properties") or {}) == want
-                ]
-                return {"type": "FeatureCollection", "features": features}
+                    def _bess_cat(props: dict) -> str:
+                        if not isinstance(props, dict):
+                            return ""
+                        direct = props.get("category") or props.get("Category") or props.get("CATEGORY")
+                        if direct:
+                            low = str(direct).lower()
+                            if "discharg" in low:
+                                return "discharging"
+                            if "charg" in low:
+                                return "charging"
+                            return low
+                        sub = str(props.get("sub_category") or "").lower()
+                        if "discharg" in sub:
+                            return "discharging"
+                        if "charg" in sub:
+                            return "charging"
+                        return ""
+
+                    features = [
+                        f
+                        for f in features
+                        if _bess_cat(f.get("properties") or {}) == want
+                    ]
+                return {
+                    "type": "FeatureCollection",
+                    "features": _limit_electrical_distribution_features(features),
+                }
         key_map = {
             "service-territory": "service_territories",
             "distribution": "distribution_1mi",
@@ -2638,5 +2698,11 @@ def _extract_generic_overlay(
         if key:
             val = data.get(key)
             if isinstance(val, dict) and val.get("features"):
+                if tab_id == "distribution":
+                    raw = val.get("features") or []
+                    return {
+                        "type": "FeatureCollection",
+                        "features": _limit_electrical_distribution_features(raw),
+                    }
                 return val
     return None

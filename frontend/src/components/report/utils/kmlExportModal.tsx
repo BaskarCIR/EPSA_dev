@@ -225,7 +225,7 @@ const extractGeoJSONFeatures = (sectionData: SectionData, sectionId: string): an
              if (data.bess_distribution_1mi?.features) {
          features.push(...data.bess_distribution_1mi.features.map((f: any) => {
            const category = String(f.properties?.category || '').toLowerCase();
-           const bessColor = category === 'charging' ? '#16A34A' : category === 'discharging' ? '#DC2626' : '#7C3AED';
+           const bessColor = '#7C3AED';
            return {
              ...f,
              properties: {

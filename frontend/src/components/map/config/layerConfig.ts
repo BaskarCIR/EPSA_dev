@@ -1,7 +1,7 @@
 import { LayerConfig } from '../types';
 import { GEOSERVER_BASE_URL as GEOSERVER_URL } from '@/lib/geoserver';
 
-const buildBessDistributionLineWmsTiles = (cqlFilter: string) => [
+const buildBessDistributionLineWmsTiles = () => [
   `${GEOSERVER_URL}/wms?`
   + 'SERVICE=WMS'
   + '&VERSION=1.1.1'
@@ -10,7 +10,6 @@ const buildBessDistributionLineWmsTiles = (cqlFilter: string) => [
   + '&TRANSPARENT=true'
   + '&STYLES='
   + '&LAYERS=epsa:us_bess_distribution_line'
-  + `&CQL_FILTER=${encodeURIComponent(cqlFilter)}`
   + '&WIDTH=512'
   + '&HEIGHT=512'
   + '&SRS=EPSG:3857'
@@ -1283,43 +1282,21 @@ archaeologicalPlaces: {
       }
     ]
   },
-  bessDistributionLineCharging: {
-    id: 'bess-distribution-line-charging',
+  bessDistributionLine: {
+    id: 'bess-distribution-line',
     source: {
       type: 'raster',
-      tiles: buildBessDistributionLineWmsTiles("category='charging'"),
+      tiles: buildBessDistributionLineWmsTiles(),
       tileSize: 512,
       minzoom: 12,
       maxzoom: 18,
-      attribution: 'BESS Distribution Lines (Charging) © EPSA'
+      attribution: 'BESS Distribution Lines © EPSA'
     },
     layers: [
       {
-        id: 'bess-distribution-line-charging-layer',
+        id: 'bess-distribution-line-layer',
         type: 'raster',
-        source: 'bess-distribution-line-charging',
-        minzoom: 12,
-        paint: {
-          'raster-opacity': 1
-        }
-      }
-    ]
-  },
-  bessDistributionLineDischarging: {
-    id: 'bess-distribution-line-discharging',
-    source: {
-      type: 'raster',
-      tiles: buildBessDistributionLineWmsTiles("category='discharging'"),
-      tileSize: 512,
-      minzoom: 12,
-      maxzoom: 18,
-      attribution: 'BESS Distribution Lines (Discharging) © EPSA'
-    },
-    layers: [
-      {
-        id: 'bess-distribution-line-discharging-layer',
-        type: 'raster',
-        source: 'bess-distribution-line-discharging',
+        source: 'bess-distribution-line',
         minzoom: 12,
         paint: {
           'raster-opacity': 1

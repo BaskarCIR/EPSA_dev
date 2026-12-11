@@ -48,7 +48,7 @@ PACK_GROUP_IDS: Dict[str, str] = {
 PACK_LAYER_COUNTS: Dict[str, int] = {
     FREE_PACK: 3,
     EXPLORER_PACK: 22,
-    INFRASTRUCTURE_PACK: 31,
+    INFRASTRUCTURE_PACK: 30,
     MARKET_INTELLIGENCE_PACK: 16,
 }
 
@@ -151,8 +151,7 @@ PACK_LAYER_KEYS: Dict[str, Tuple[str, ...]] = {
         "brownfields",
         "transmissionLines",
         "distributionLines",
-        "bessDistributionLineCharging",
-        "bessDistributionLineDischarging",
+        "bessDistributionLine",
         "substations",
         "distributionNetworkCoverage",
         "retailServiceTerritories",

@@ -72,26 +72,36 @@ The old single-band layer `epsa:ASCE722_Wind_RC_II_MRI700_Vmph` and
 Partitioned PostGIS table `public.us_bess_distribution_line` (parent + utility child tables).
 Columns used on the map: `category` (`charging` / `discharging`), `sub_category`, `owner_name`, `geom` (EPSG:4326).
 
-The default SLD uses **line strokes only** (polygon fill opacity 0). National Grid and similar utilities publish feeder geometry as lines or narrow corridors; semi-transparent polygon fill produced jagged green “broken polygon” artifacts on the map.
+The default SLD uses **one purple** (`#7C3AED`) for the whole BESS layer (no charging/discharging color split):
+
+| Geometry | Style |
+|----------|--------|
+| **Line** / MultiLineString | Thick purple stroke |
+| **Polygon** / MultiPolygon | Soft purple fill (~28%) + hairline outline |
+
+Category (`charging` / `discharging`) remains in attributes/popups; map tiles do not color by category.
 
 ## Publish the layer
 
 1. GeoServer: existing PostGIS store → **Add layer** → `us_bess_distribution_line`.
 2. **Data** tab: declared SRS **EPSG:4326**, handling **Force declared**, compute native + lat/lon bounding boxes.
-3. Styles → **Add new style** in workspace `epsa`:
-   - Name: `us_bess_distribution_line` (optional for default-style workflow; file is [`us_bess_distribution_line.sld`](us_bess_distribution_line.sld)).
+3. Styles → **Add new style** (or edit existing) in workspace `epsa`:
+   - Name: `us_bess_distribution_line`
+   - Paste / upload [`us_bess_distribution_line.sld`](us_bess_distribution_line.sld) (**re-publish after Option B/C geometry split**).
 4. Layers → `epsa:us_bess_distribution_line` → **Publishing** → set **`us_bess_distribution_line`** as the **default style** → Save.
 5. Enable **CQL** for the layer (default for PostGIS).
+6. Seed tile cache / hard-refresh the map — WMS PNGs are cached; old purple fishnet tiles stay until the style is live and tiles refresh.
 
 ## How EPSA requests tiles
 
-The map uses **WMS GetMap** with an **empty** `STYLES=` (layer default style), zoom **12+**, and:
+The map uses **WMS GetMap** with an **empty** `STYLES=` (layer default style), zoom **12+**, and a single BESS checkbox (no category CQL filter):
 
 ```
 LAYERS=epsa:us_bess_distribution_line
-CQL_FILTER=category='charging'   (Charging checkbox)
-CQL_FILTER=category='discharging' (Discharging checkbox)
+STYLES=
 ```
+
+All BESS geometries are drawn purple by the default SLD. Click GetFeatureInfo still returns overlapping features so the CombinedPopup can cycle Charging / Discharging attribute tabs with ◀ ▶.
 
 If tiles return `No such style: …`, the layer has no default style: complete step 4 above. The app does **not** pass `STYLES=us_bess_distribution_line` in the URL anymore.
 

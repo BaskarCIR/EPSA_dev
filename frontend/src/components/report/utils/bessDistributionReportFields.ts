@@ -3,10 +3,11 @@
  * Identity sticky cols are always shown first; body cols are the curated whitelist only.
  */
 
-/** Always shown first on BESS charging / discharging report tables. */
+/** Always shown first on the unified BESS distribution report table. */
 export const BESS_DISTRIBUTION_STICKY_FIELDS = [
   'distance_from_edge',
   'owner_name',
+  'category',
 ] as const;
 
 /**
@@ -14,6 +15,7 @@ export const BESS_DISTRIBUTION_STICKY_FIELDS = [
  * All other raw attributes are omitted from the report section.
  */
 export const BESS_DISTRIBUTION_REPORT_FIELDS = [
+  'sub_category',
   'distance_to_substation',
   'feeder_circuit_designation_file',
   'feeder_maximum_hosting_capacity_mw',
@@ -27,12 +29,13 @@ export const BESS_DISTRIBUTION_REPORT_FIELDS = [
   'phases',
   'primary_hosting_capacity_mw',
   'primary_voltage_kv',
-  'sub_category',
   'substation_bank_name',
   'substation_bank_peak_mw',
   'substation_bank_queued_dg_mw',
   'substation_bank_total_dg_mw',
   'transmission_node',
+  'notes',
+  'feeder1',
 ] as const;
 
 const STICKY_SET = new Set<string>(BESS_DISTRIBUTION_STICKY_FIELDS);

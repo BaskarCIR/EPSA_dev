@@ -715,28 +715,32 @@ export async function generateReport(
                   .join(", ") || "-",
               website: feature.properties?.website || "-",
             })),
-          distribution_lines: (() => {
-            const features = (electricalInfraData.distribution_1mi?.features || [])
-              .filter((f: any) => f && f.properties)
-              .sort((a: any, b: any) => {
-                const da = Number(a.properties?.distance_from_edge ?? Number.POSITIVE_INFINITY);
-                const db = Number(b.properties?.distance_from_edge ?? Number.POSITIVE_INFINITY);
-                return da - db;
-              });
-            return features
-              .slice(0, ELECTRICAL_DISTRIBUTION_DISPLAY_LIMIT)
-              .map((feature: any) => ({ ...feature.properties }));
-          })(),
-          bess_distribution_lines: (() => {
-            const features = (electricalInfraData.bess_distribution_1mi?.features || [])
-              .filter((f: any) => f && f.properties)
-              .sort((a: any, b: any) => {
-                const da = Number(a.properties?.distance_from_edge ?? Number.POSITIVE_INFINITY);
-                const db = Number(b.properties?.distance_from_edge ?? Number.POSITIVE_INFINITY);
-                return da - db;
-              });
-            return features.map((feature: any) => ({ ...feature.properties }));
-          })(),
+          distribution_lines: hasProjectType(request, "solar")
+            ? (() => {
+                const features = (electricalInfraData.distribution_1mi?.features || [])
+                  .filter((f: any) => f && f.properties)
+                  .sort((a: any, b: any) => {
+                    const da = Number(a.properties?.distance_from_edge ?? Number.POSITIVE_INFINITY);
+                    const db = Number(b.properties?.distance_from_edge ?? Number.POSITIVE_INFINITY);
+                    return da - db;
+                  });
+                return features
+                  .slice(0, ELECTRICAL_DISTRIBUTION_DISPLAY_LIMIT)
+                  .map((feature: any) => ({ ...feature.properties }));
+              })()
+            : [],
+          bess_distribution_lines: hasProjectType(request, "bess")
+            ? (() => {
+                const features = (electricalInfraData.bess_distribution_1mi?.features || [])
+                  .filter((f: any) => f && f.properties)
+                  .sort((a: any, b: any) => {
+                    const da = Number(a.properties?.distance_from_edge ?? Number.POSITIVE_INFINITY);
+                    const db = Number(b.properties?.distance_from_edge ?? Number.POSITIVE_INFINITY);
+                    return da - db;
+                  });
+                return features.map((feature: any) => ({ ...feature.properties }));
+              })()
+            : [],
 
           transmission_lines: (
             electricalInfraData.transmission_5mi?.features || []
@@ -775,13 +779,15 @@ export async function generateReport(
               service_type: iq.service_type,
             })) || [],
           analysis_summary:
-            "Electrical infrastructure analysis includes service territories, solar and BESS distribution lines, transmission lines, and substations within the project vicinity.",
+            "Electrical infrastructure analysis includes service territories, distribution lines, transmission lines, and substations within the project vicinity.",
           total_service_territories:
             electricalInfraData.service_territories?.features?.length || 0,
-          total_distribution_lines:
-            electricalInfraData.distribution_1mi?.features?.length || 0,
-          total_bess_distribution_lines:
-            electricalInfraData.bess_distribution_1mi?.features?.length || 0,
+          total_distribution_lines: hasProjectType(request, "solar")
+            ? electricalInfraData.distribution_1mi?.features?.length || 0
+            : 0,
+          total_bess_distribution_lines: hasProjectType(request, "bess")
+            ? electricalInfraData.bess_distribution_1mi?.features?.length || 0
+            : 0,
           total_transmission_lines:
             electricalInfraData.transmission_5mi?.features?.length || 0,
           total_substations:
@@ -789,20 +795,26 @@ export async function generateReport(
         },
         // Send individual screenshots for each electrical infrastructure subsection
         serviceTerritoriesScreenshot: screenshots["service-territory"],
-        distributionLinesScreenshot: screenshots["distribution"],
-        bessDistributionChargingScreenshot:
-          screenshots["distribution-bess-charging"] || screenshots["distribution-bess"],
-        bessDistributionDischargingScreenshot: screenshots["distribution-bess-discharging"],
-        bessDistributionLinesScreenshot:
-          screenshots["distribution-bess-charging"] ||
-          screenshots["distribution-bess-discharging"] ||
-          screenshots["distribution-bess"],
+        distributionLinesScreenshot: hasProjectType(request, "solar")
+          ? screenshots["distribution"]
+          : undefined,
+        bessDistributionChargingScreenshot: hasProjectType(request, "bess")
+          ? screenshots["distribution-bess"] || screenshots["distribution-bess-charging"]
+          : undefined,
+        bessDistributionDischargingScreenshot: hasProjectType(request, "bess")
+          ? screenshots["distribution-bess"] || screenshots["distribution-bess-discharging"]
+          : undefined,
+        bessDistributionLinesScreenshot: hasProjectType(request, "bess")
+          ? screenshots["distribution-bess"] ||
+            screenshots["distribution-bess-charging"] ||
+            screenshots["distribution-bess-discharging"]
+          : undefined,
         transmissionLinesScreenshot: screenshots["transmission"],
         substationsScreenshot: screenshots["substations"],
         // Keep the main screenshot for backwards compatibility
         screenshot:
           screenshots["service-territory"] ||
-          screenshots["distribution"] ||
+          (hasProjectType(request, "solar") ? screenshots["distribution"] : undefined) ||
           screenshots["transmission"] ||
           screenshots["substations"],
       });

@@ -30,7 +30,12 @@ import { KMLExportModal } from "./utils/kmlExportModal";
 import { idbClearProject, idbCleanupExpiredScreenshots, idbLoadAllScreenshots } from "./utils/idbScreenshotCache";
 import * as turf from "@turf/turf";
 import { oneMileAoiBufferCollection } from "./utils/reportBufferUtils";
-import { bessFeatureCategory } from "./utils/bessDistributionUtils";
+import {
+  BESS_DISTRIBUTION_FILL_OPACITY,
+  BESS_DISTRIBUTION_LINE_COLOR,
+  allBessDistributionFeatures,
+  isBessDistributionReportTabId,
+} from "./utils/bessDistributionUtils";
 import { limitFeaturesForDisplay } from "./utils/electricalDistributionDisplayLimit";
 import mapboxgl from "mapbox-gl";
 import { analyticsService } from "@/services/analytics";
@@ -157,27 +162,80 @@ function ReportLayoutInner({
   // A hybrid project includes several technologies (see constants/projectTypes).
   const typeFields = useMemo(() => ({ projectType, projectComponents }), [projectType, projectComponents]);
   const includesBess = hasProjectType(typeFields, "bess");
+  const includesSolar = hasProjectType(typeFields, "solar");
 
-  // Ensure BESS-only artifacts are cleared when the project does not include BESS
+  // Clear technology-specific artifacts when the project no longer includes them
   useEffect(() => {
-    if (!includesBess) {
-      try {
-        useReportStore.setState((state) => {
-          const nextSections = { ...(state.reportData.sections || {}) };
-          const nextScreenshots = { ...(state.reportData.screenshots || {}) };
-          if (nextSections["battery_sizing"]) delete nextSections["battery_sizing"];
-          if (nextScreenshots["battery_sizing"]) delete nextScreenshots["battery_sizing"];
-          return {
-            reportData: {
-              ...state.reportData,
-              sections: nextSections,
-              screenshots: nextScreenshots,
-            },
-          };
-        });
-      } catch {}
-    }
-  }, [includesBess]);
+    try {
+      useReportStore.setState((state) => {
+        const nextSections = { ...(state.reportData.sections || {}) };
+        const nextScreenshots = { ...(state.reportData.screenshots || {}) };
+        let changed = false;
+
+        if (!includesBess) {
+          if (nextSections["battery_sizing"]) {
+            delete nextSections["battery_sizing"];
+            changed = true;
+          }
+          for (const key of [
+            "battery_sizing",
+            "distribution-bess",
+            "distribution-bess-charging",
+            "distribution-bess-discharging",
+            "electrical-distribution-bess",
+            "electrical-distribution-bess-charging",
+            "electrical-distribution-bess-discharging",
+          ]) {
+            if (nextScreenshots[key]) {
+              delete nextScreenshots[key];
+              changed = true;
+            }
+          }
+        }
+
+        if (!includesSolar) {
+          for (const key of ["distribution", "electrical-distribution"]) {
+            if (nextScreenshots[key]) {
+              delete nextScreenshots[key];
+              changed = true;
+            }
+          }
+        }
+
+        if (!changed) return state;
+        return {
+          reportData: {
+            ...state.reportData,
+            sections: nextSections,
+            screenshots: nextScreenshots,
+          },
+        };
+      });
+    } catch {}
+  }, [includesBess, includesSolar]);
+
+  /** Skip solar / BESS distribution screenshot tabs when that technology is not in the project. */
+  const isDistributionTabExcludedForProject = useCallback(
+    (tabId?: string | null) => {
+      if (!tabId) return false;
+      if (tabId === "distribution" || tabId === "electrical-distribution") {
+        return !includesSolar;
+      }
+      if (
+        tabId === "distribution-bess" ||
+        tabId === "distribution-bess-charging" ||
+        tabId === "distribution-bess-discharging" ||
+        tabId === "electrical-distribution-bess" ||
+        tabId === "electrical-distribution-bess-charging" ||
+        tabId === "electrical-distribution-bess-discharging" ||
+        isBessDistributionReportTabId(tabId)
+      ) {
+        return !includesBess;
+      }
+      return false;
+    },
+    [includesSolar, includesBess],
+  );
 
   // Clear screenshots when AOI changes to prevent stale screenshots
   const prevAoiFeaturesRef = useRef<any[]>([]);
@@ -1463,10 +1521,12 @@ function ReportLayoutInner({
 
       const tabSection = executionPlan.tabbedScreenshotSections[tabIndex];
 
-      // Skip this tab entirely if excluded
+      // Skip this tab entirely if excluded (or solar/BESS distribution not in project type)
       if (
         isScreenshotExcluded(tabSection.id) ||
-        isScreenshotExcluded(tabSection.tabConfig?.id)
+        isScreenshotExcluded(tabSection.tabConfig?.id) ||
+        isDistributionTabExcludedForProject(tabSection.tabConfig?.id) ||
+        isDistributionTabExcludedForProject(tabSection.id)
       ) {
         setTimeout(() => processNextTab(tabIndex + 1), 0);
         return;
@@ -1500,6 +1560,7 @@ function ReportLayoutInner({
           // Legacy BESS ids + category-suffixed ids (charging / discharging)
           "infra-bess-distribution-1mi-line",
           "infra-bess-distribution-1mi-fill",
+          "infra-bess-distribution-1mi-outline",
           "bess-distribution-circle-1mi-line",
           "infra-bess-distribution-1mi-charging-line",
           "infra-bess-distribution-1mi-charging-fill",
@@ -1920,7 +1981,11 @@ function ReportLayoutInner({
               id: "infra-distribution-1mi-line",
               type: "line",
               source: "infra-distribution-1mi",
-              filter: ["==", "$type", "LineString"],
+              filter: [
+                "in",
+                ["geometry-type"],
+                ["literal", ["LineString", "MultiLineString"]],
+              ],
               paint: {
                 "line-color": [
                   "case",
@@ -2125,50 +2190,47 @@ function ReportLayoutInner({
               type: "line",
               source: "distribution-circle-1mi",
               paint: {
-                "line-color": "#FF0000",
+                // Match screenshot / legend: gold dashed 1-mi AOI buffer (#FFD700)
+                "line-color": "#FFD700",
                 "line-width": 2.5,
                 "line-opacity": 0.8,
                 "line-dasharray": [5, 5],
               },
             });
           }
-        } else if (
-          tabSection.tabConfig?.id === "distribution-bess-charging" ||
-          tabSection.tabConfig?.id === "distribution-bess-discharging"
-        ) {
-          const bessCategory =
-            tabSection.tabConfig?.id === "distribution-bess-charging"
-              ? "charging"
-              : "discharging";
-          const lineColor = bessCategory === "charging" ? "#16A34A" : "#DC2626";
+        } else if (isBessDistributionReportTabId(tabSection.tabConfig?.id)) {
+          const lineColor = BESS_DISTRIBUTION_LINE_COLOR;
           if (
             electricalInfraData?.bess_distribution_1mi &&
             !electricalData?.error
           ) {
-            const filteredFeatures = (
-              electricalInfraData.bess_distribution_1mi.features || []
-            ).filter((f: GeoJSON.Feature) => {
-              return (
-                bessFeatureCategory(f.properties as Record<string, unknown> | null) ===
-                bessCategory
-              );
-            });
+            const allFeatures = allBessDistributionFeatures(
+              electricalInfraData.bess_distribution_1mi
+            );
             const { displayFeatures: bessMapFeatures } =
-              limitFeaturesForDisplay(filteredFeatures);
+              limitFeaturesForDisplay(allFeatures);
             features = bessMapFeatures;
             useBuffer = true;
             bufferMiles = 1;
 
-            const sourceId = `infra-bess-distribution-1mi-${bessCategory}`;
+            const sourceId = "infra-bess-distribution-1mi";
             const filteredFc: GeoJSON.FeatureCollection = {
               type: "FeatureCollection",
               features: bessMapFeatures,
             };
 
-            // Idempotent add: avoid "source already exists" on tab re-entry
-            for (const layerSuffix of ["-line", "-fill"] as const) {
+            for (const layerSuffix of ["-line", "-fill", "-outline"] as const) {
               const layerId = `${sourceId}${layerSuffix}`;
               if (mapInstance.getLayer(layerId)) mapInstance.removeLayer(layerId);
+            }
+            for (const legacy of ["charging", "discharging"] as const) {
+              for (const layerSuffix of ["-line", "-fill"] as const) {
+                const layerId = `infra-bess-distribution-1mi-${legacy}${layerSuffix}`;
+                if (mapInstance.getLayer(layerId)) mapInstance.removeLayer(layerId);
+              }
+              if (mapInstance.getSource(`infra-bess-distribution-1mi-${legacy}`)) {
+                mapInstance.removeSource(`infra-bess-distribution-1mi-${legacy}`);
+              }
             }
             if (mapInstance.getSource(sourceId)) mapInstance.removeSource(sourceId);
 
@@ -2194,22 +2256,39 @@ function ReportLayoutInner({
 
             mapInstance.addLayer({
               id: `${sourceId}-fill`,
+              type: "fill",
+              source: sourceId,
+              filter: ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]],
+              paint: {
+                "fill-color": lineColor,
+                "fill-opacity": BESS_DISTRIBUTION_FILL_OPACITY,
+              },
+            });
+            mapInstance.addLayer({
+              id: `${sourceId}-outline`,
               type: "line",
               source: sourceId,
               filter: ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]],
               paint: {
                 "line-color": lineColor,
-                "line-width": ["interpolate", ["linear"], ["zoom"], 5, 2, 10, 3, 15, 4],
-                "line-opacity": 0.9,
+                "line-width": 0.8,
+                "line-opacity": 0.45,
               },
             });
             hoverCleanups.push(
               attachHoverTooltip(mapInstance, `${sourceId}-fill`)
             );
 
-            const circleSourceId = `bess-distribution-circle-1mi-${bessCategory}`;
+            const circleSourceId = "bess-distribution-circle-1mi";
             const circleLayerId = `${circleSourceId}-line`;
             if (mapInstance.getLayer(circleLayerId)) mapInstance.removeLayer(circleLayerId);
+            for (const legacy of ["charging", "discharging"] as const) {
+              const legacyCircle = `bess-distribution-circle-1mi-${legacy}-line`;
+              if (mapInstance.getLayer(legacyCircle)) mapInstance.removeLayer(legacyCircle);
+              if (mapInstance.getSource(`bess-distribution-circle-1mi-${legacy}`)) {
+                mapInstance.removeSource(`bess-distribution-circle-1mi-${legacy}`);
+              }
+            }
             if (mapInstance.getSource(circleSourceId)) mapInstance.removeSource(circleSourceId);
             mapInstance.addSource(circleSourceId, {
               type: "geojson",
@@ -2220,7 +2299,8 @@ function ReportLayoutInner({
               type: "line",
               source: circleSourceId,
               paint: {
-                "line-color": "#FF0000",
+                // Match screenshot / legend: gold dashed 1-mi AOI buffer (#FFD700)
+                "line-color": "#FFD700",
                 "line-width": 2.5,
                 "line-opacity": 0.8,
                 "line-dasharray": [5, 5],
@@ -2339,7 +2419,8 @@ function ReportLayoutInner({
               type: "line",
               source: "transmission-circle-5mi",
               paint: {
-                "line-color": "#FF0000",
+                // Match screenshot / legend: gold dashed 5-mi buffer (#FFD700)
+                "line-color": "#FFD700",
                 "line-width": 2.5,
                 "line-opacity": 0.8,
                 "line-dasharray": [5, 5],
@@ -2382,12 +2463,13 @@ function ReportLayoutInner({
               });
 
               // Add buffer layer only
+              // Match screenshot / legend: gold dashed 5-mi buffer (#FFD700)
               mapInstance.addLayer({
                 id: "substations-buffer",
                 type: "line",
                 source: "substations-buffer-source",
                 paint: {
-                  "line-color": "#FF0000",
+                  "line-color": "#FFD700",
                   "line-width": 2.5,
                   "line-opacity": 0.8,
                   "line-dasharray": [5, 5],
@@ -5857,12 +5939,16 @@ function ReportLayoutInner({
       (section) =>
         !isScreenshotExcluded(section.id) &&
         !isScreenshotExcluded(section.tabConfig?.id) &&
+        !isDistributionTabExcludedForProject(section.tabConfig?.id) &&
+        !isDistributionTabExcludedForProject(section.id) &&
         (screenshots[section.id] || screenshots[section.tabConfig?.id || ""])
     ).length,
     total: executionPlan.tabbedScreenshotSections.filter(
       (section) =>
         !isScreenshotExcluded(section.id) &&
-        !isScreenshotExcluded(section.tabConfig?.id)
+        !isScreenshotExcluded(section.tabConfig?.id) &&
+        !isDistributionTabExcludedForProject(section.tabConfig?.id) &&
+        !isDistributionTabExcludedForProject(section.id)
     ).length,
     currentTab: phase2CurrentTab,
   };
@@ -5914,6 +6000,8 @@ function ReportLayoutInner({
               error={reportJobError || error}
               isLoading={isLoading || isJobReportLoading || isSectionLoading || (!!jobId && !currentSectionData)}
               sections={sectionsWithData}
+              projectType={projectType}
+              projectComponents={projectComponents}
             />
           </div>
 

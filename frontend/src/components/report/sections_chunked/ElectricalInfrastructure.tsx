@@ -1,14 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollableTabs } from './ScrollableTabs';
 import { Legend } from '../components/Legend';
 import { ElectricalInfrastructureApiData } from '../types/reportSectionTypes';
 import { useTabContext } from '../contexts/TabContext';
 import { BessDistributionCategoryPanel } from './BessDistributionCategoryPanel';
-import { BESS_DISTRIBUTION_TAB_IDS, type BessDistribution1MiLike } from '../utils/bessDistributionUtils';
+import { BESS_DISTRIBUTION_TAB_ID, type BessDistribution1MiLike } from '../utils/bessDistributionUtils';
 import {
   limitFeaturesForDisplay,
   tableTruncationNote,
 } from '../utils/electricalDistributionDisplayLimit';
+import { hasProjectType, type ProjectType } from '@/constants/projectTypes';
 
 interface ServiceTerritoryProperties {
   service_territory_name: string;
@@ -64,30 +65,63 @@ interface Feature<T> {
 interface ElectricalInfrastructureProps {
   data: ElectricalInfrastructureApiData;
   screenshots?: Record<string, string>;
+  projectType?: string;
+  projectComponents?: string[];
 }
 
 export const ElectricalInfrastructure: React.FC<ElectricalInfrastructureProps> = ({
   data,
   screenshots = {},
+  projectType,
+  projectComponents,
 }) => {
   const { setCurrentTab } = useTabContext();
   const [activeTab, setActiveTab] = useState<string>('service-territory');
+
+  const typeFields = useMemo(
+    () => ({
+      projectType: projectType as ProjectType | undefined,
+      projectComponents: projectComponents as ProjectType[] | undefined,
+    }),
+    [projectType, projectComponents],
+  );
+  const includesSolar = hasProjectType(typeFields, 'solar');
+  const includesBess = hasProjectType(typeFields, 'bess');
 
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);
     setCurrentTab(tab);
   };
 
-  const tabs = [
-    { id: 'service-territory', label: 'Service Territory' },
-    { id: 'electricity-price', label: 'Average Electricity Price' },
-    { id: 'interconnection', label: 'Interconnection Queue' },
-    { id: 'distribution', label: 'Distribution Lines — Solar' },
-    { id: BESS_DISTRIBUTION_TAB_IDS.charging, label: 'BESS Dist. — Charging' },
-    { id: BESS_DISTRIBUTION_TAB_IDS.discharging, label: 'BESS Dist. — Discharging' },
-    { id: 'transmission', label: 'Transmission Lines' },
-    { id: 'substations', label: 'Substations' },
-  ];
+  const tabs = useMemo(() => {
+    const list: Array<{ id: string; label: string }> = [
+      { id: 'service-territory', label: 'Service Territory' },
+      { id: 'electricity-price', label: 'Average Electricity Price' },
+      { id: 'interconnection', label: 'Interconnection Queue' },
+    ];
+    // Solar hosting-capacity distribution only when project includes solar
+    if (includesSolar) {
+      list.push({ id: 'distribution', label: 'Distribution Lines — Solar' });
+    }
+    // BESS hosting-capacity distribution only when project includes BESS
+    if (includesBess) {
+      list.push({ id: BESS_DISTRIBUTION_TAB_ID, label: 'BESS Distribution Lines' });
+    }
+    list.push(
+      { id: 'transmission', label: 'Transmission Lines' },
+      { id: 'substations', label: 'Substations' },
+    );
+    return list;
+  }, [includesSolar, includesBess]);
+
+  // If project type hides the active tab, fall back to the first visible tab
+  useEffect(() => {
+    if (!tabs.some((t) => t.id === activeTab)) {
+      const fallback = tabs[0]?.id || 'service-territory';
+      setActiveTab(fallback);
+      setCurrentTab(fallback);
+    }
+  }, [tabs, activeTab, setCurrentTab]);
 
   return (
     <>
@@ -364,7 +398,7 @@ export const ElectricalInfrastructure: React.FC<ElectricalInfrastructureProps> =
         </div>
       )}
 
-      {activeTab === 'distribution' && (
+      {activeTab === 'distribution' && includesSolar && (
         <div className="space-y-4">
           {data?.capacity_mw_ac != null && typeof data.capacity_mw_ac === 'number' && data.capacity_mw_ac >= 10 && (
             <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 p-4 rounded-lg">
@@ -531,17 +565,8 @@ export const ElectricalInfrastructure: React.FC<ElectricalInfrastructureProps> =
         </div>
       )}
 
-      {activeTab === BESS_DISTRIBUTION_TAB_IDS.charging && (
+      {activeTab === BESS_DISTRIBUTION_TAB_ID && includesBess && (
         <BessDistributionCategoryPanel
-          category="charging"
-          bessDistribution1mi={data?.bess_distribution_1mi as BessDistribution1MiLike | undefined}
-          screenshots={screenshots}
-        />
-      )}
-
-      {activeTab === BESS_DISTRIBUTION_TAB_IDS.discharging && (
-        <BessDistributionCategoryPanel
-          category="discharging"
           bessDistribution1mi={data?.bess_distribution_1mi as BessDistribution1MiLike | undefined}
           screenshots={screenshots}
         />

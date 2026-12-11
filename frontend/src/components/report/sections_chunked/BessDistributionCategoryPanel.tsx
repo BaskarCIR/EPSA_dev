@@ -1,12 +1,11 @@
 import React from 'react';
 import { Legend } from '../components/Legend';
 import {
-  BESS_DISTRIBUTION_LEGEND_IDS,
-  BESS_DISTRIBUTION_TAB_IDS,
-  bessScreenshotForTab,
+  BESS_DISTRIBUTION_LEGEND_ID,
+  allBessDistributionFeatures,
+  bessScreenshotForUnifiedTab,
+  countBessDistributionAll,
   countBessDistributionByCategory,
-  filterBessDistributionByCategory,
-  type BessDistributionCategory,
   type BessDistribution1MiLike,
 } from '../utils/bessDistributionUtils';
 import {
@@ -18,38 +17,40 @@ import {
   buildBessDistributionTableColumns,
   formatBessAttributeLabel,
 } from '../utils/bessDistributionReportFields';
+import {
+  BESS_SEGMENT_COUNT_FIELD,
+  dedupeUniqueSegmentAttributeRows,
+  hasDisplayableFieldValue,
+  partitionConstantVsVaryingFields,
+} from '../utils/partitionConstantVaryingFields';
 
 interface Props {
-  category: BessDistributionCategory;
   bessDistribution1mi?: BessDistribution1MiLike;
   screenshots?: Record<string, string>;
 }
 
-const SUMMARY: Record<BessDistributionCategory, string> = {
-  charging:
-    'This section analyzes BESS charging (energy import) hosting on the local distribution network within a 1-mile radius of the project site.',
-  discharging:
-    'This section analyzes BESS discharging (energy export) hosting on the local distribution network within a 1-mile radius of the project site.',
-};
+const SUMMARY =
+  'This section analyzes BESS distribution hosting on the local network within a 1-mile radius of the project site. ' +
+  'Segments may include charging, discharging, or uncategorized utility network areas (for example Con Edison). ' +
+  'Map symbology uses a single purple style for lines and areas.';
 
-const MAP_TITLE: Record<BessDistributionCategory, string> = {
-  charging: 'BESS Distribution Lines — Charging Map',
-  discharging: 'BESS Distribution Lines — Discharging Map',
-};
-
-const TABLE_TITLE: Record<BessDistributionCategory, string> = {
-  charging: 'BESS Charging Distribution Lines within 1 Mile',
-  discharging: 'BESS Discharging Distribution Lines within 1 Mile',
-};
-
+/**
+ * Option B: one Electrical report panel for all BESS distribution within 1 mile
+ * (no separate Charging / Discharging tabs).
+ *
+ * Table layout: attributes identical on every displayed segment are shown once as
+ * Attribute / Value rows; attributes with 2+ unique values remain as columns.
+ * Segment-attribute rows are collapsed to unique value combinations (with count).
+ */
 export const BessDistributionCategoryPanel: React.FC<Props> = ({
-  category,
   bessDistribution1mi,
   screenshots = {},
 }) => {
-  const tabId = BESS_DISTRIBUTION_TAB_IDS[category];
-  const segmentCount = countBessDistributionByCategory(bessDistribution1mi, category);
-  const screenshotUrl = bessScreenshotForTab(screenshots, tabId, category);
+  const segmentCount = countBessDistributionAll(bessDistribution1mi);
+  const chargingCount = countBessDistributionByCategory(bessDistribution1mi, 'charging');
+  const dischargingCount = countBessDistributionByCategory(bessDistribution1mi, 'discharging');
+  const otherCount = Math.max(0, segmentCount - chargingCount - dischargingCount);
+  const screenshotUrl = bessScreenshotForUnifiedTab(screenshots);
   const hasScreenshot = !!screenshotUrl;
   const hasRows = segmentCount > 0;
 
@@ -58,28 +59,21 @@ export const BessDistributionCategoryPanel: React.FC<Props> = ({
       <div className="space-y-4">
         <div className="bg-muted p-4 rounded-lg">
           <p className="text-sm leading-relaxed text-foreground">
-            {SUMMARY[category]}{' '}
-            Analysis identified <strong>no</strong> {category} BESS distribution segments within 1 mile.
+            {SUMMARY} Analysis identified <strong>no</strong> BESS distribution segments within 1 mile.
           </p>
         </div>
       </div>
     );
   }
 
-  const filtered = filterBessDistributionByCategory(bessDistribution1mi, category);
-  const allInCategory = filtered.features.filter((f) => f.properties != null);
-  const { displayFeatures: processedFeatures } = limitFeaturesForDisplay(allInCategory);
+  const allFeatures = allBessDistributionFeatures(bessDistribution1mi).filter(
+    (f) => f.properties != null,
+  );
+  const { displayFeatures: processedFeatures } = limitFeaturesForDisplay(allFeatures);
   const truncationNote = tableTruncationNote(segmentCount, ELECTRICAL_DISTRIBUTION_DISPLAY_LIMIT);
 
-  const hasValue = (value: unknown): boolean => {
-    if (value === null || value === undefined) return false;
-    if (typeof value === 'string' && value.trim() === '') return false;
-    if (typeof value === 'number' && isNaN(value)) return false;
-    return true;
-  };
-
   const formatValue = (value: unknown): string => {
-    if (!hasValue(value)) return '-';
+    if (!hasDisplayableFieldValue(value)) return '-';
     if (typeof value === 'number') {
       if (Number.isInteger(value)) return value.toString();
       return value.toFixed(2);
@@ -87,18 +81,26 @@ export const BessDistributionCategoryPanel: React.FC<Props> = ({
     return String(value);
   };
 
-  const allPropertyKeys = new Set<string>();
-  allInCategory.forEach((f) => {
-    const props = f.properties as Record<string, unknown>;
-    if (props) {
-      Object.keys(props).forEach((key) => {
-        if (hasValue(props[key])) allPropertyKeys.add(key);
-      });
-    }
+  const displayRows = processedFeatures.map(
+    (f) => (f.properties || {}) as Record<string, unknown>,
+  );
+
+  const availableKeys = new Set<string>();
+  displayRows.forEach((props) => {
+    Object.keys(props).forEach((key) => {
+      if (hasDisplayableFieldValue(props[key])) availableKeys.add(key);
+    });
   });
 
-  // Sticky identity cols + curated whitelist only (charging and discharging).
-  const allColumns = buildBessDistributionTableColumns(allPropertyKeys);
+  const candidateColumns = buildBessDistributionTableColumns(availableKeys);
+  const { constantFields, varyingKeys } = partitionConstantVsVaryingFields(
+    displayRows,
+    candidateColumns,
+  );
+  const uniqueSegmentRows = dedupeUniqueSegmentAttributeRows(displayRows, varyingKeys);
+  const segmentTableColumns = varyingKeys.length
+    ? [...varyingKeys, BESS_SEGMENT_COUNT_FIELD]
+    : [];
 
   const isNumericColumn = (key: string): boolean => {
     const lowerKey = key.toLowerCase();
@@ -115,19 +117,31 @@ export const BessDistributionCategoryPanel: React.FC<Props> = ({
     );
   };
 
+  const formatColumnLabel = (key: string): string => {
+    if (key === BESS_SEGMENT_COUNT_FIELD) return 'Segment Count';
+    return formatBessAttributeLabel(key);
+  };
+
+  const countBreakdown =
+    segmentCount > 0
+      ? ` (${chargingCount} charging, ${dischargingCount} discharging` +
+        (otherCount > 0 ? `, ${otherCount} other` : '') +
+        ')'
+      : '';
+
   return (
     <div className="space-y-4">
       <div className="bg-muted p-4 rounded-lg">
         <p className="text-sm leading-relaxed text-foreground">
-          {SUMMARY[category]}{' '}
+          {SUMMARY}{' '}
           {segmentCount > 0 ? (
             <>
-              Analysis identified <strong>{segmentCount}</strong> {category} BESS distribution segment
-              {segmentCount !== 1 ? 's' : ''} within 1 mile.
+              Analysis identified <strong>{segmentCount}</strong> BESS distribution segment
+              {segmentCount !== 1 ? 's' : ''} within 1 mile{countBreakdown}.
             </>
           ) : (
             <>
-              Analysis identified <strong>no</strong> {category} BESS distribution segments within 1 mile.
+              Analysis identified <strong>no</strong> BESS distribution segments within 1 mile.
             </>
           )}
         </p>
@@ -136,59 +150,101 @@ export const BessDistributionCategoryPanel: React.FC<Props> = ({
       <div className="bg-muted p-4 rounded-lg space-y-4">
         {hasScreenshot && (
           <>
-            <h4 className="font-semibold">{MAP_TITLE[category]}</h4>
+            <h4 className="font-semibold">BESS Distribution Lines Map</h4>
             <div className="relative w-full" style={{ paddingBottom: '56.25%' }}>
               <div className="absolute inset-0 bg-muted/50 rounded-lg flex items-center justify-center border overflow-hidden">
                 <img
                   src={screenshotUrl}
-                  alt={MAP_TITLE[category]}
+                  alt="BESS Distribution Lines Map"
                   className="w-full h-full object-contain"
                 />
               </div>
             </div>
-            <Legend tabId={BESS_DISTRIBUTION_LEGEND_IDS[category]} />
+            <Legend tabId={BESS_DISTRIBUTION_LEGEND_ID} />
           </>
         )}
 
         {hasRows && (
           <div className="space-y-4">
-            <h5 className="font-semibold text-lg">{TABLE_TITLE[category]}</h5>
+            <h5 className="font-semibold text-lg">BESS Distribution Lines within 1 Mile</h5>
             {truncationNote ? (
               <p className="text-xs text-muted-foreground">{truncationNote}</p>
             ) : null}
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm table-auto border-collapse">
-                <thead>
-                  <tr className="bg-muted/50">
-                    {allColumns.map((colKey) => (
-                      <th
-                        key={colKey}
-                        className={`p-2 ${isNumericColumn(colKey) ? 'text-right' : 'text-left'}`}
-                      >
-                        {formatBessAttributeLabel(colKey)}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {processedFeatures.map((f, i) => {
-                    const p = f.properties as Record<string, unknown>;
-                    return (
-                      <tr key={i} className="border-t">
-                        {allColumns.map((colKey) => (
+
+            {constantFields.length > 0 && (
+              <div className="space-y-2">
+                <h6 className="text-sm font-medium text-foreground">Properties</h6>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm table-auto border-collapse">
+                    <tbody>
+                      {constantFields.map(({ key, value }) => (
+                        <tr key={key} className="border-t">
+                          <th className="p-2 text-left font-medium bg-muted/50 w-1/3 align-top">
+                            {formatBessAttributeLabel(key)}
+                          </th>
                           <td
+                            className={`p-2 ${isNumericColumn(key) ? 'text-right' : 'text-left'} break-all`}
+                          >
+                            {formatValue(value)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {uniqueSegmentRows.length > 0 ? (
+              <div className="space-y-2">
+                <h6 className="text-sm font-medium text-foreground">
+                  Segment attributes (vary across rows)
+                  {uniqueSegmentRows.length < processedFeatures.length
+                    ? ` — ${uniqueSegmentRows.length} unique row${uniqueSegmentRows.length !== 1 ? 's' : ''} from ${processedFeatures.length} segments`
+                    : ''}
+                </h6>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm table-auto border-collapse">
+                    <thead>
+                      <tr className="bg-muted/50">
+                        {segmentTableColumns.map((colKey) => (
+                          <th
                             key={colKey}
                             className={`p-2 ${isNumericColumn(colKey) ? 'text-right' : 'text-left'}`}
                           >
-                            {formatValue(p[colKey])}
-                          </td>
+                            {formatColumnLabel(colKey)}
+                          </th>
                         ))}
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                    </thead>
+                    <tbody>
+                      {uniqueSegmentRows.map((row, i) => (
+                        <tr key={i} className="border-t">
+                          {segmentTableColumns.map((colKey) => (
+                            <td
+                              key={colKey}
+                              className={`p-2 ${isNumericColumn(colKey) ? 'text-right' : 'text-left'} break-all`}
+                            >
+                              {colKey === BESS_SEGMENT_COUNT_FIELD
+                                ? row.segmentCount
+                                : formatValue(row.values[colKey])}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ) : (
+              constantFields.length > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  All displayed attributes are the same across the{' '}
+                  {processedFeatures.length.toLocaleString()} segment
+                  {processedFeatures.length !== 1 ? 's' : ''} shown above.
+                </p>
+              )
+            )}
           </div>
         )}
       </div>

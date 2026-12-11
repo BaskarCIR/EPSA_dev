@@ -1,6 +1,9 @@
 import type { Feature } from 'geojson';
 
-/** Max rows shown per electrical distribution table (solar / BESS charging / BESS discharging). */
+/**
+ * Max features on distribution maps and in section screenshots (Option A).
+ * Backend: screenshot_section_config.ELECTRICAL_DISTRIBUTION_DISPLAY_LIMIT — keep in sync.
+ */
 export const ELECTRICAL_DISTRIBUTION_DISPLAY_LIMIT = 100;
 
 export function distanceFromEdgeFromProps(

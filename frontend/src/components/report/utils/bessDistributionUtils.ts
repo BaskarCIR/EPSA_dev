@@ -20,19 +20,35 @@ export function normalizeBessDistributionFc(
   return undefined;
 }
 
+/** Option B: single Electrical tab for all BESS distribution within 1 mi. */
+export const BESS_DISTRIBUTION_TAB_ID = 'distribution-bess' as const;
+
+/** @deprecated Legacy split tabs — kept for screenshot / layer cleanup fallbacks. */
 export const BESS_DISTRIBUTION_TAB_IDS = {
+  all: BESS_DISTRIBUTION_TAB_ID,
   charging: 'distribution-bess-charging',
   discharging: 'distribution-bess-discharging',
 } as const;
 
+export const BESS_DISTRIBUTION_LEGEND_ID = 'electrical-distribution-bess' as const;
+
+/** @deprecated Prefer BESS_DISTRIBUTION_LEGEND_ID. */
 export const BESS_DISTRIBUTION_LEGEND_IDS = {
+  all: BESS_DISTRIBUTION_LEGEND_ID,
   charging: 'electrical-distribution-bess-charging',
   discharging: 'electrical-distribution-bess-discharging',
 } as const;
 
+/** Single map/report stroke + fill color for all BESS distribution geometries. */
+export const BESS_DISTRIBUTION_LINE_COLOR = '#7C3AED';
+
+/** Soft fill opacity for polygon / multipolygon BESS areas (matches SLD). */
+export const BESS_DISTRIBUTION_FILL_OPACITY = 0.28;
+
+/** @deprecated Prefer BESS_DISTRIBUTION_LINE_COLOR. */
 export const BESS_DISTRIBUTION_LINE_COLORS = {
-  charging: '#16A34A',
-  discharging: '#DC2626',
+  charging: BESS_DISTRIBUTION_LINE_COLOR,
+  discharging: BESS_DISTRIBUTION_LINE_COLOR,
 } as const;
 
 /** Resolve charging vs discharging from flattened properties or legacy raw fields. */
@@ -72,18 +88,50 @@ export function countBessDistributionByCategory(
   return filterBessDistributionByCategory(fc, category).features.length;
 }
 
-/** Legacy single-tab screenshot key (older reports). */
-export function legacyBessDistributionScreenshotKey(): string {
-  return 'distribution-bess';
+/** All BESS distribution features within the payload (any category / uncategorized). */
+export function allBessDistributionFeatures(
+  fc?: BessDistribution1MiLike,
+): Feature[] {
+  return normalizeBessDistributionFc(fc)?.features ?? [];
 }
 
+export function countBessDistributionAll(fc?: BessDistribution1MiLike): number {
+  return allBessDistributionFeatures(fc).length;
+}
+
+/** Primary + legacy screenshot keys for the unified BESS tab. */
+export function bessScreenshotForUnifiedTab(
+  screenshots: Record<string, string>,
+): string | undefined {
+  return (
+    screenshots[BESS_DISTRIBUTION_TAB_ID] ||
+    screenshots[BESS_DISTRIBUTION_TAB_IDS.charging] ||
+    screenshots[BESS_DISTRIBUTION_TAB_IDS.discharging] ||
+    screenshots['electrical-distribution-bess'] ||
+    screenshots['electrical-distribution-bess-charging'] ||
+    screenshots['electrical-distribution-bess-discharging']
+  );
+}
+
+/** @deprecated Use bessScreenshotForUnifiedTab. */
+export function legacyBessDistributionScreenshotKey(): string {
+  return BESS_DISTRIBUTION_TAB_ID;
+}
+
+/** @deprecated Use bessScreenshotForUnifiedTab. */
 export function bessScreenshotForTab(
   screenshots: Record<string, string>,
   tabId: string,
-  category: BessDistributionCategory,
+  _category?: BessDistributionCategory,
 ): string | undefined {
+  return screenshots[tabId] || bessScreenshotForUnifiedTab(screenshots);
+}
+
+export function isBessDistributionReportTabId(tabId: string | undefined | null): boolean {
+  if (!tabId) return false;
   return (
-    screenshots[tabId] ||
-    (category === 'charging' ? screenshots[legacyBessDistributionScreenshotKey()] : undefined)
+    tabId === BESS_DISTRIBUTION_TAB_ID ||
+    tabId === BESS_DISTRIBUTION_TAB_IDS.charging ||
+    tabId === BESS_DISTRIBUTION_TAB_IDS.discharging
   );
 }

@@ -196,34 +196,15 @@ def _us_map_nodes() -> List[MapLayerCatalogNode]:
                             dataSource="Distribution Lines from EIA",
                         ),
                         MapLayerCatalogNode(
-                            id="bessDistribution",
+                            id="bessDistributionLine",
                             title="BESS",
                             category="Infrastructure",
-                            hideCheckbox=True,
-                            tooltip="Charging and discharging distribution lines for BESS siting.",
-                            dataSource="EPSA",
-                            children=[
-                                MapLayerCatalogNode(
-                                    id="bessDistributionLineCharging",
-                                    title="Charging",
-                                    category="Infrastructure",
-                                    layerStateKeys=["bessDistributionLineCharging"],
-                                    legendItems=[
-                                        MapLayerLegendItem(label="Charging", color="#16A34A"),
-                                    ],
-                                    dataSource="EPSA",
-                                ),
-                                MapLayerCatalogNode(
-                                    id="bessDistributionLineDischarging",
-                                    title="Discharging",
-                                    category="Infrastructure",
-                                    layerStateKeys=["bessDistributionLineDischarging"],
-                                    legendItems=[
-                                        MapLayerLegendItem(label="Discharging", color="#DC2626"),
-                                    ],
-                                    dataSource="EPSA",
-                                ),
+                            layerStateKeys=["bessDistributionLine"],
+                            tooltip="BESS distribution lines and network areas in a single purple style. Zoom to level 12 or closer.",
+                            legendItems=[
+                                MapLayerLegendItem(label="BESS (lines and areas)", color="#7C3AED"),
                             ],
+                            dataSource="EPSA",
                         ),
                     ],
                 ),
