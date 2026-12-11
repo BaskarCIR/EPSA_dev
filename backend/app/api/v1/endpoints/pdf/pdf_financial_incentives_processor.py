@@ -58,19 +58,11 @@ def state_opportunity_zone_summary(features: Any) -> str:
 
     rows = [feature for feature in features if isinstance(feature, dict)]
     intersecting = [row for row in rows if row.get("project_relationship") == "intersects"]
-    nearby = [row for row in rows if row.get("project_relationship") == "within_one_mile"]
-    if intersecting:
-        relevant_rows = intersecting
-        relation = "intersects"
-    elif nearby:
-        relevant_rows = nearby
-        relation = "is within one mile of"
-    else:
-        relevant_rows = rows
-        relation = "intersects or lies within one mile of"
+    if not intersecting:
+        return "No State Opportunity Zone designation was identified for the project area."
 
     locations = []
-    for row in relevant_rows:
+    for row in intersecting:
         tract = str(row.get("census_tract") or "").strip()
         county = str(row.get("county") or "").strip()
         state = str(row.get("state") or "").strip()
@@ -84,7 +76,7 @@ def state_opportunity_zone_summary(features: Any) -> str:
 
     location_text = f" in {'; '.join(locations)}" if locations else ""
     return (
-        f"The project area {relation} a designated State Opportunity Zone"
+        f"The project area intersects a designated State Opportunity Zone"
         f"{location_text}."
     )
 
@@ -275,8 +267,6 @@ class FinancialIncentivesProcessor(BasePDFProcessor):
                 financial_content.append(figure_caption)
                 financial_content.append(Spacer(1, 0.15*inch))
 
-                
-        
         # Add dynamic analysis conclusion for Low-Income Community (EXACT logic, NO ASTERISKS)
         if section.financialIncentivesData and len(section.financialIncentivesData) > 0:
             # Get low-income community intersections
@@ -417,15 +407,28 @@ class FinancialIncentivesProcessor(BasePDFProcessor):
         financial_content.append(Paragraph(clean_asterisks(ec_conclusion), self.content_style))
         financial_content.append(PageBreakIfNotEmpty())
         
-        # SUBSECTION 3: CDFI OPPORTUNITY ZONES
-        subsection_title_3 = self.add_numbered_subsection("CDFI Opportunity Zones")
+        # SUBSECTION 3: OPPORTUNITY ZONES
+        subsection_title_3 = self.add_numbered_subsection("Opportunity Zones")
         subsection_paragraph_3 = Paragraph(subsection_title_3, self.subsection_style)
         subsection_paragraph_3._bookmark_key = f"subsection_{self.get_section_name()}_{self.subsection_counter}"
         subsection_paragraph_3._bookmark_type = "subsection"
         financial_content.append(subsection_paragraph_3)
         financial_content.append(Spacer(1, 0.15*inch))
         
-        # CDFI Opportunity Zones explanation
+        opportunity_heading_style = ParagraphStyle(
+            "OpportunityZonesHeading",
+            parent=self.content_style,
+            fontName="AvenirNext-Bold",
+        )
+        state_opportunity_heading_style = ParagraphStyle(
+            "StateOpportunityZonesHeading",
+            parent=self.content_style,
+            fontName="AvenirNext-Bold",
+        )
+
+        # Opportunity Zones explanation
+        financial_content.append(Paragraph("Opportunity Zones", opportunity_heading_style))
+        financial_content.append(Spacer(1, 0.1 * inch))
         oz_intro = (
             "The Community Development Financial Institutions (CDFI) Fund's New Markets Tax Credit (NMTC) program "
             "provides tax credits to investors who make qualified equity investments in Community Development Entities (CDEs). "
@@ -449,26 +452,24 @@ class FinancialIncentivesProcessor(BasePDFProcessor):
                 # Add figure caption and register in LOF
                 figure_number = self.state_manager.add_figure(
                     "opportunity_zones_analysis",
-                    "CDFI Opportunity Zones analysis for the proposed site",
+                    "Opportunity Zones analysis for the proposed site",
                     self.get_section_name()
                 )
-                caption = f"{figure_number}: CDFI Opportunity Zones analysis for the proposed site"
+                caption = f"{figure_number}: Opportunity Zones analysis for the proposed site"
                 figure_caption = Paragraph(caption, self.styles['FigureCaption'])
                 figure_caption._bookmark_key = "figure_opportunity_zones_analysis"
                 figure_caption._bookmark_type = "figure"
                 financial_content.append(figure_caption)
                 financial_content.append(Spacer(1, 0.15*inch))
-        
+
         oz_conclusion = cdfi_opportunity_zone_conclusion(section)
         financial_content.append(Paragraph(oz_conclusion, self.content_style))
 
-        # SUBSECTION 4: STATE OPPORTUNITY ZONES
-        subsection_title_4 = self.add_numbered_subsection("State Opportunity Zones")
-        subsection_paragraph_4 = Paragraph(subsection_title_4, self.subsection_style)
-        subsection_paragraph_4._bookmark_key = f"subsection_{self.get_section_name()}_{self.subsection_counter}"
-        subsection_paragraph_4._bookmark_type = "subsection"
-        financial_content.append(subsection_paragraph_4)
         financial_content.append(Spacer(1, 0.15 * inch))
+        financial_content.append(
+            Paragraph("State Opportunity Zones", state_opportunity_heading_style)
+        )
+        financial_content.append(Spacer(1, 0.1 * inch))
         financial_content.append(
             Paragraph(
                 "State Opportunity Zones are designated by individual states to encourage investment and "
@@ -479,35 +480,28 @@ class FinancialIncentivesProcessor(BasePDFProcessor):
             )
         )
 
-        state_oz_data = section.stateOpportunityZonesData or {}
-        state_oz_features = state_oz_data.get("features") or state_oz_data.get("tableData") or []
         if section.stateOpportunityZonesScreenshot:
             img_stream = self.decode_and_save_image(section.stateOpportunityZonesScreenshot)
             if img_stream:
                 page_width = letter[0] - 1.5 * inch
                 scale_factor = page_width / TARGET_WIDTH
                 scaled_height = TARGET_HEIGHT * scale_factor
-                financial_content.append(Spacer(1, 0.2 * inch))
+                financial_content.append(Spacer(1, 0.1 * inch))
                 financial_content.append(Image(img_stream, width=page_width, height=scaled_height))
                 figure_number = self.state_manager.add_figure(
                     "state_opportunity_zones_analysis",
-                    "State Opportunity Zones analysis for the proposed site",
+                    "State Opportunity Zones map for the proposed site",
                     self.get_section_name(),
                 )
-                caption = f"{figure_number}: State Opportunity Zones analysis for the proposed site"
+                caption = f"{figure_number}: State Opportunity Zones map for the proposed site"
                 figure_caption = Paragraph(caption, self.styles["FigureCaption"])
                 figure_caption._bookmark_key = "figure_state_opportunity_zones_analysis"
                 figure_caption._bookmark_type = "figure"
                 financial_content.append(figure_caption)
-        else:
-            financial_content.append(
-                Paragraph(
-                    "No State Opportunity Zone map screenshot is available for this report.",
-                    self.content_style,
-                )
-            )
+                financial_content.append(Spacer(1, 0.15 * inch))
 
-        financial_content.append(Spacer(1, 0.15 * inch))
+        state_oz_data = section.stateOpportunityZonesData or {}
+        state_oz_features = state_oz_data.get("features") or state_oz_data.get("tableData") or []
         state_oz_summary = escape(clean_asterisks(state_opportunity_zone_summary(state_oz_features)))
         state_oz_summary_style = ParagraphStyle(
             "StateOpportunityZoneConclusion",
@@ -517,6 +511,6 @@ class FinancialIncentivesProcessor(BasePDFProcessor):
         financial_content.append(
             Paragraph(state_oz_summary, state_oz_summary_style)
         )
-        
+
         logger.info(f"=== FINANCIAL INCENTIVES COMPLETED - {len(financial_content)} content items ===")
         return financial_content 

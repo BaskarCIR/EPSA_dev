@@ -65,7 +65,7 @@ def test_opportunity_zones_keep_only_qualified_tracts():
     assert "upper(trim(oz.ia_qualified)) = 'YES'" in sql
 
 
-def test_state_opportunity_zones_include_features_within_one_mile():
+def test_state_opportunity_zones_include_only_intersecting_features():
     from app.api.v1.endpoints import geoprocessing
 
     db = MagicMock()
@@ -79,10 +79,10 @@ def test_state_opportunity_zones_include_features_within_one_mile():
 
     sql = " ".join(str(c.args[0]) for c in db.execute.call_args_list)
     assert "ST_Intersects(oz.geom, aoi.geom)" in sql
-    assert "ST_DWithin(oz.geom::geography, aoi.geom::geography, 1609.344)" in sql
+    assert "ST_DWithin" not in sql
     assert "'project_relationship'" in sql
-    assert "THEN 'intersects'" in sql
-    assert "ELSE 'within_one_mile'" in sql
+    assert "'intersects'" in sql
+    assert "within_one_mile" not in sql
 
 
 def test_state_opportunity_zone_pdf_summary_uses_zone_location_not_feature_count():
@@ -111,6 +111,9 @@ def test_state_opportunity_zone_pdf_summary_uses_zone_location_not_feature_count
         "Census Tract 9604, Wilcox County, Georgia."
     )
     assert "within one mile" not in state_opportunity_zone_summary([])
+    assert state_opportunity_zone_summary([
+        {"project_relationship": "within_one_mile"},
+    ]) == "No State Opportunity Zone designation was identified for the project area."
 
 
 def test_pdf_cdfi_opportunity_zone_conclusion_bolds_the_9604_tract_and_finding():

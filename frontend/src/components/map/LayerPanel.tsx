@@ -1705,36 +1705,19 @@ export const LayerPanel = ({ isOpen, onClose, map, layerStates: propLayerStates,
                 <LayerItem
                 icon={<HandCoins className="w-4 h-4" />}
                 label='Opportunity Zones'
-                tooltipText='Opportunity Zone program is a federal incentive that encourages long-term private investments in designated low-income communities by giving investors tax benefits.'
+                tooltipText='Shows both Federal and State Opportunity Zone designations.'
                 popoverContent={
                   <LayerInfoContent
                     title="Opportunity Zones Layer Info"
-                    legendItems={[{ color: '#6DE1D2', label: 'Opportunity Zones' }]
+                    legendItems={[{ color: '#6DE1D2', label: 'Federal and State Opportunity Zones' }]
                     
                   }
-                    dataSource="EPSA Opportunity Zones Database"
+                    dataSource="EPSA Federal and State Opportunity Zones"
                   />
                 }
                 checked={layerStates.opportunityZones}
                 onCheckedChange={() => handleLayerToggle('opportunityZones')}
               />)}
-
-              {(!isSearching || labelMatches("State Opportunity Zones")) && (
-                <LayerItem
-                  icon={<LandPlot className="w-4 h-4" />}
-                  label="State Opportunity Zones"
-                  tooltipText="State-designated Opportunity Zones served by GeoServer."
-                  popoverContent={
-                    <LayerInfoContent
-                      title="State Opportunity Zones"
-                      legendItems={[{ color: '#6DE1D2', label: 'State Opportunity Zones' }]}
-                      dataSource="EPSA State Opportunity Zones"
-                    />
-                  }
-                  checked={layerStates.stateOpportunityZones}
-                  onCheckedChange={() => handleLayerToggle('stateOpportunityZones')}
-                />
-              )}
 
               {!isSearching && (
                 <LayerItem

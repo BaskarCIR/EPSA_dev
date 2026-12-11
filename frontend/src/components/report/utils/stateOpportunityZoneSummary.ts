@@ -37,21 +37,16 @@ export function stateOpportunityZoneSummary(
   const intersecting = features.filter(
     (feature) => feature.properties?.project_relationship === "intersects",
   );
-  const nearby = features.filter(
-    (feature) => feature.properties?.project_relationship === "within_one_mile",
-  );
-  const relevantFeatures = intersecting.length ? intersecting : nearby.length ? nearby : features;
-  const relation = intersecting.length
-    ? "intersects"
-    : nearby.length
-      ? "is within one mile of"
-      : "intersects or lies within one mile of";
+  if (!intersecting.length) {
+    return "No State Opportunity Zone designation was identified for the project area.";
+  }
+
   const locations = [...new Set(
-    relevantFeatures
+    intersecting
       .map((feature) => formatLocation(feature.properties))
       .filter(Boolean),
   )];
   const locationText = locations.length ? ` in ${locations.join("; ")}` : "";
 
-  return `The project area ${relation} a designated State Opportunity Zone${locationText}.`;
+  return `The project area intersects a designated State Opportunity Zone${locationText}.`;
 }

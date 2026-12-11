@@ -2368,20 +2368,14 @@ async def get_state_opportunity_zones_report(request: FinancialIncentivesRequest
                             'fillOpacity', 0.5,
                             'strokeColor', '#096B68',
                             'strokeWidth', 2,
-                            'project_relationship', CASE
-                                WHEN ST_Intersects(oz.geom, aoi.geom) THEN 'intersects'
-                                ELSE 'within_one_mile'
-                            END
+                            'project_relationship', 'intersects'
                         )
                     )
                 ), '[]'::jsonb)
             )
             FROM {zones_table} oz, aoi
             WHERE oz.geom IS NOT NULL
-              AND (
-                  ST_Intersects(oz.geom, aoi.geom)
-                  OR ST_DWithin(oz.geom::geography, aoi.geom::geography, 1609.344)
-              );
+              AND ST_Intersects(oz.geom, aoi.geom);
             """
         )
         result = db.execute(query, {"geojson": geojson_str})

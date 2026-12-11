@@ -46,9 +46,12 @@ describe('layer pack catalog', () => {
   it('covers every toggle in LayerPanel, and invents none', () => {
     const panel = panelToggleKeys();
     const catalog = new Set(Object.keys(LAYER_KEY_PACK));
+    const bundledSourceKeys = new Set(['stateOpportunityZones']);
 
     const missingFromCatalog = [...panel].filter((k) => !catalog.has(k)).sort();
-    const notInPanel = [...catalog].filter((k) => !panel.has(k)).sort();
+    const notInPanel = [...catalog]
+      .filter((k) => !panel.has(k) && !bundledSourceKeys.has(k))
+      .sort();
 
     expect({ missingFromCatalog, notInPanel }).toEqual({
       missingFromCatalog: [],
@@ -141,17 +144,17 @@ describe('pack layer listings', () => {
     );
   });
 
-  it('adds State Opportunity Zones as a Market Intelligence GeoServer layer', () => {
-    expect(packLayerEntries(MARKET_INTELLIGENCE_PACK).map((e) => e.name)).toContain(
-      'State Opportunity Zones'
-    );
-    const config = LAYER_CONFIGS.stateOpportunityZones;
+  it('shows both Opportunity Zone sources under one map layer control', () => {
+    const names = packLayerEntries(MARKET_INTELLIGENCE_PACK).map((e) => e.name);
+    expect(names).toContain('Opportunity Zones');
+    expect(panelToggleKeys()).toContain('opportunityZones');
+    expect(panelToggleKeys()).not.toContain('stateOpportunityZones');
+
+    const config = LAYER_CONFIGS.opportunityZones;
     expect(config.source.type).toBe('raster');
     expect(config.source).toHaveProperty('minzoom', 3);
     const tileUrl = 'tiles' in config.source ? config.source.tiles?.[0] ?? '' : '';
-    expect(tileUrl).toContain('/geoserver/epsa/wms?');
-    expect(tileUrl).toContain('LAYERS=epsa:us_s_opportunity_zone');
-    expect(tileUrl).toContain('STYLES=&LAYERS=epsa:us_s_opportunity_zone');
+    expect(tileUrl).toContain('LAYERS=epsa:opportunity_zones,epsa:us_s_opportunity_zone');
   });
 
   it('shows grouped layers as one row, not one row each', () => {

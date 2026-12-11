@@ -334,9 +334,10 @@ class TestTabbedScreenshotKeys:
         tabs = [t for s, t, _ in TABBED_SCREENSHOT_KEYS if s == "soil_survey"]
         assert len(tabs) == 10
 
-    def test_financial_incentives_has_four_tabs(self):
+    def test_financial_incentives_captures_combined_and_state_zone_maps(self):
         tabs = [t for s, t, _ in TABBED_SCREENSHOT_KEYS if s == "financial_incentives"]
         assert len(tabs) == 4
+        assert "opportunity-zones" in tabs
         assert "state-opportunity-zones" in tabs
         assert _resolve_tab_screenshot_key("financial_incentives", "state-opportunity-zones") == "state-opportunity-zones"
         assert (

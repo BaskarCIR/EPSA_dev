@@ -42,7 +42,6 @@ export const FinancialIncentives: React.FC<Props> = ({ data, screenshots = {} })
     { id: 'low-income', label: 'Low-Income Community' },
     { id: 'energy-community', label: 'Energy Community' },
     { id: 'opportunity-zones', label: 'Opportunity Zones' },
-    { id: 'state-opportunity-zones', label: 'State Opportunity Zones' },
   ];
 
   const lowIncomeLayers = [
@@ -58,7 +57,7 @@ export const FinancialIncentives: React.FC<Props> = ({ data, screenshots = {} })
     "Likely Qualifies": "#99E2C1",
     "Potentially Qualifies": "#F9E39A",
     "Unlikely to Qualify": "#FF0000",
-    "CDFI Opportunity Zones": "#6DE1D2",
+    "Federal Opportunity Zones": "#3B82F6",
     "State Opportunity Zones": "#6DE1D2",
   };
 
@@ -94,10 +93,9 @@ export const FinancialIncentives: React.FC<Props> = ({ data, screenshots = {} })
       });
       return Array.from(symSet);
     } else if (financialTab === 'opportunity-zones') {
-      return ['CDFI Opportunity Zones'];
-    } else {
-      return ['State Opportunity Zones'];
+      return ['Federal Opportunity Zones', 'State Opportunity Zones'];
     }
+    return [];
   };
 
   const currentTabLayerNames = getCurrentTabLayerNames();
@@ -182,9 +180,10 @@ export const FinancialIncentives: React.FC<Props> = ({ data, screenshots = {} })
       {financialTab === 'opportunity-zones' && (
         <div className="space-y-4">
           <div className="bg-muted p-4 rounded-lg space-y-4">
-            <h3 className="text-lg font-semibold text-foreground">CDFI Opportunity Zones</h3>
+            <h3 className="text-lg font-semibold text-foreground">Opportunity Zones</h3>
             <div className="text-sm">
-              Established by the Tax Cuts and Jobs Act of 2017, CDFI Opportunity Zones, or simply Opportunity Zones, aim
+              <strong>Opportunity Zones</strong><br />
+              Established by the Tax Cuts and Jobs Act of 2017, Opportunity Zones aim
               to revitalize economically distressed communities across the United States. These designated areas offer
               significant tax incentives to attract investments in real estate development, businesses, and infrastructure
               projects. By incentivizing qualified investments, Opportunity Zones aim to spur economic development, create
@@ -205,12 +204,19 @@ export const FinancialIncentives: React.FC<Props> = ({ data, screenshots = {} })
                   })()
                 : 'does not fall within a designated Opportunity Zone.'}</b>
             </div>
+            <div className="text-sm">
+              <strong>State Opportunity Zones</strong>
+              <p className="mt-2">{STATE_OPPORTUNITY_ZONE_DESCRIPTION}</p>
+              <p className="mt-2 font-semibold">
+                {stateOpportunityZoneSummary(stateOpportunityZonesFC, data?.stateOpportunityZonesError)}
+              </p>
+            </div>
           </div>
           {screenshots['opportunity-zones'] && (
             <div className="bg-muted p-4 rounded-lg space-y-4">
               <div className="relative w-full" style={{ paddingBottom: '56.25%' }}>
                 <div className="absolute inset-0 bg-muted/50 rounded-lg flex items-center justify-center border overflow-hidden">
-                  <img src={screenshots['opportunity-zones']} alt="CDFI Opportunity Zones Map" className="w-full h-full object-contain" />
+                  <img src={screenshots['opportunity-zones']} alt="Opportunity Zones Map" className="w-full h-full object-contain" />
                 </div>
               </div>
               <div className="flex flex-col gap-2 mt-4">
@@ -223,37 +229,24 @@ export const FinancialIncentives: React.FC<Props> = ({ data, screenshots = {} })
               </div>
             </div>
           )}
-        </div>
-      )}
-      {financialTab === 'state-opportunity-zones' && (
-        <div className="space-y-4">
-          <div className="bg-muted p-4 rounded-lg space-y-4">
-            <h3 className="text-lg font-semibold text-foreground">State Opportunity Zones</h3>
-            <div className="text-sm">
-              {STATE_OPPORTUNITY_ZONE_DESCRIPTION}
-              <br /><br />
-              <b>{stateOpportunityZoneSummary(stateOpportunityZonesFC, data?.stateOpportunityZonesError)}</b>
-            </div>
-          </div>
-          <div className="bg-muted p-4 rounded-lg space-y-4">
-            <div className="relative w-full" style={{ paddingBottom: '56.25%' }}>
-              <div className="absolute inset-0 bg-muted/50 rounded-lg flex items-center justify-center border overflow-hidden">
-                {screenshots['state-opportunity-zones'] ? (
+          {screenshots['state-opportunity-zones'] && (
+            <div className="bg-muted p-4 rounded-lg space-y-4">
+              <h4 className="text-sm font-semibold">State Opportunity Zones Map</h4>
+              <div className="relative w-full" style={{ paddingBottom: '56.25%' }}>
+                <div className="absolute inset-0 bg-muted/50 rounded-lg flex items-center justify-center border overflow-hidden">
                   <img
                     src={screenshots['state-opportunity-zones']}
-                    alt="State Opportunity Zones Analysis Map"
+                    alt="State Opportunity Zones Map"
                     className="w-full h-full object-contain"
                   />
-                ) : (
-                  <p className="text-muted-foreground">No Map Available</p>
-                )}
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="inline-block w-4 h-4 rounded" style={{ backgroundColor: financialIncentivesColorMap['State Opportunity Zones'] }} />
+                <span className="text-sm">State Opportunity Zones</span>
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="inline-block w-4 h-4 rounded" style={{ backgroundColor: "#6DE1D2" }} />
-              <span className="text-sm">State Opportunity Zones</span>
-            </div>
-          </div>
+          )}
         </div>
       )}
     </div>

@@ -2080,14 +2080,14 @@ archaeologicalPlaces: {
         '&FORMAT=image%2Fpng' +
         '&TRANSPARENT=true' +
         '&STYLES=' +
-        '&LAYERS=epsa:opportunity_zones' +
+        '&LAYERS=epsa:opportunity_zones,epsa:us_s_opportunity_zone' +
         '&WIDTH=512' +
         '&HEIGHT=512' +
         '&SRS=EPSG:3857' +
         '&BBOX={bbox-epsg-3857}'
       ],
       tileSize: 512,
-      minzoom: 4,
+      minzoom: 3,
       maxzoom: 18,
       attribution: 'Opportunity Zones © EPSA'
     },

@@ -41,6 +41,7 @@ import {
   ensureHurricaneTracksLayer,
 } from "./utils/hurricaneMapUtils";
 import { energyCommunityFillColor } from "./utils/energyCommunityMapUtils";
+import { combineOpportunityZoneFeatures } from "./utils/opportunityZonePopup";
 
 // Hide parcel overlay only for these environmental tabs
 const HIDE_OVERLAY_TABS = new Set<string>([
@@ -1550,6 +1551,7 @@ function ReportLayoutInner({
           "soil-labels",
           "financial-incentives-fill",
           "financial-incentives-outline",
+          "financial-incentives-points",
         ];
         const environmentalSources = [
           "federal-wetlands-source",
@@ -3693,18 +3695,19 @@ function ReportLayoutInner({
           const fiSection = reportSections["financial_incentives"];
           const fiData = fiSection?.data as any;
           if (fiData && !fiSection?.error) {
-            const ozFeatures = (fiData.opportunityZones?.features ||
-              []) as any[];
-            if (ozFeatures.length > 0) {
-              // Process opportunity zones features with styling
-              const processed = ozFeatures.map((f: any) => ({
-                ...f,
+            const combinedFeatures = combineOpportunityZoneFeatures(
+              (fiData.opportunityZones?.features || []) as GeoJSON.Feature[],
+              (fiData.stateOpportunityZones?.features || []) as GeoJSON.Feature[],
+            );
+            if (combinedFeatures.length > 0) {
+              const processed = combinedFeatures.map((feature) => ({
+                ...feature,
                 properties: {
-                  ...f.properties,
-                  fillColor: f.properties?.fillColor || "#6DE1D2",
-                  fillOpacity: Math.max(f.properties?.fillOpacity ?? 0.6, 0.6),
-                  strokeColor: f.properties?.strokeColor || "#000000",
-                  strokeWidth: f.properties?.strokeWidth ?? 2,
+                  ...feature.properties,
+                  fillColor: feature.properties?.zone_type === "federal" ? "#3B82F6" : "#6DE1D2",
+                  fillOpacity: Math.max(feature.properties?.fillOpacity ?? 0.6, 0.6),
+                  strokeColor: feature.properties?.zone_type === "federal" ? "#1D4ED8" : "#096B68",
+                  strokeWidth: feature.properties?.strokeWidth ?? 2,
                 },
               }));
 
@@ -3741,26 +3744,26 @@ function ReportLayoutInner({
           const fiSection = reportSections["financial_incentives"];
           const fiData = fiSection?.data as any;
           if (fiData && !fiSection?.error) {
-            const stateOzFeatures = (fiData.stateOpportunityZones?.features ||
-              []) as any[];
-            if (stateOzFeatures.length > 0) {
-              const processed = stateOzFeatures.map((feature: any) => ({
+            const stateFeatures = combineOpportunityZoneFeatures(
+              [],
+              (fiData.stateOpportunityZones?.features || []) as GeoJSON.Feature[],
+            );
+            if (stateFeatures.length > 0) {
+              const processed = stateFeatures.map((feature) => ({
                 ...feature,
                 properties: {
                   ...feature.properties,
-                  fillColor: feature.properties?.fillColor || "#6DE1D2",
-                  fillOpacity: feature.properties?.fillOpacity ?? 0.5,
-                  strokeColor: feature.properties?.strokeColor || "#096B68",
+                  fillColor: "#6DE1D2",
+                  fillOpacity: Math.max(feature.properties?.fillOpacity ?? 0.6, 0.6),
+                  strokeColor: "#096B68",
                   strokeWidth: feature.properties?.strokeWidth ?? 2,
                 },
               }));
-
               mapInstance.addSource("financial-incentives-source", {
                 type: "geojson",
                 data: { type: "FeatureCollection", features: processed },
               });
               features = processed;
-
               mapInstance.addLayer({
                 id: "financial-incentives-fill",
                 type: "fill",
@@ -3777,18 +3780,6 @@ function ReportLayoutInner({
                 paint: {
                   "line-color": ["get", "strokeColor"],
                   "line-width": ["get", "strokeWidth"],
-                },
-              });
-              mapInstance.addLayer({
-                id: "financial-incentives-points",
-                type: "circle",
-                source: "financial-incentives-source",
-                paint: {
-                  "circle-radius": 6,
-                  "circle-color": ["get", "fillColor"],
-                  "circle-opacity": ["get", "fillOpacity"],
-                  "circle-stroke-color": ["get", "strokeColor"],
-                  "circle-stroke-width": ["get", "strokeWidth"],
                 },
               });
             }
@@ -5157,6 +5148,7 @@ function ReportLayoutInner({
                   "soil-labels",
                   "financial-incentives-fill",
                   "financial-incentives-outline",
+                  "financial-incentives-points",
                   "protected-species-analysis-buffer",
                   "protected-species-analysis-fill",
                   "protected-species-analysis-outline",
@@ -5329,6 +5321,7 @@ function ReportLayoutInner({
                   "soil-labels",
                   "financial-incentives-fill",
                   "financial-incentives-outline",
+                  "financial-incentives-points",
                   "protected-species-analysis-buffer",
                   "protected-species-analysis-fill",
                   "protected-species-analysis-outline",
