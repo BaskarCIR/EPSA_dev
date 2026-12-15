@@ -7,6 +7,8 @@ export interface ReportSectionDetailsProps {
   error?: string | null;
   isLoading?: boolean;
   sections?: ReportSection[];
+  projectType?: string;
+  projectComponents?: string[];
 }
 
 export interface TransformedExecutiveSummaryData {
@@ -774,6 +776,9 @@ export interface ElectricalInfrastructureApiData {
     features: Feature<ServiceTerritoryProperties>[];
   };
   distribution_1mi?: {
+    features: Feature<DistributionLineProperties>[];
+  };
+  bess_distribution_1mi?: {
     features: Feature<DistributionLineProperties>[];
   };
   distribution_2mi?: {

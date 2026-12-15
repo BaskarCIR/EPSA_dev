@@ -34,7 +34,7 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter()
 # v5: DDR dataset tabs on real schemas, FAA tool verdict, quality of life, wind RC, hybrids.
-FULL_REPORT_CACHE_SCHEMA_VERSION = "v6_water_availability_ai_text"
+FULL_REPORT_CACHE_SCHEMA_VERSION = "v10_distribution_aoi_polygon_buffer"
 
 class FullReportRequest(BaseModel):
     project_id: str
